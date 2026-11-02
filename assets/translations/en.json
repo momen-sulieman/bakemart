@@ -249,7 +249,7 @@
   "totalOrderPrice": "Total order price",
   "totalProduction": "Total production",
   "totalSold": "Total sold",
-  "twoSupervisors": "You can have only two supervisors",
+  "twoSupervisors": "You can have only two supervisors for each branch",
   "value": "Value",
   "vanilla": "Vanilla",
   "verificationFailed": "Faild sending data, try again later",

@@ -81,9 +81,9 @@ class ProductListTile extends StatelessWidget {
                           Text(
                             bakery.productModelList[index].productPrice
                                 .toString(),
-                            style: TextStyle(fontSize: 12, color: Colors.green),
+                            style: TextStyle(fontSize: 13,fontWeight: .bold, color: Colors.green),
                           ),
-                          Text(" \$", style: TextStyle(fontSize: 12)),
+                          Text(" \$", style: TextStyle(fontSize: 13)),
                         ],
                       ),
                       SizedBox(height: 7),

@@ -12,6 +12,7 @@ import 'package:floating_modern_navbar/floating_modern_navbar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/dependency_injection/dependency_injection.dart';
+import '../../../core/theming/app_icons.dart';
 import '../../../core/utils/extensions/context_extensions.dart';
 import '../logic/home_screen_cubit/home_screen_cubit.dart';
 import '../tabs/home_tab/logic/home_data_cubit/home_data_cubit.dart';
@@ -23,23 +24,27 @@ class HomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final List<FloatingNavBarItem> bottomNavBarItems = [
       FloatingNavBarItem(
-        icon: Icons.work_outline,
-        label: "work".tr(),
-        activeIcon: Icons.work,
-      ),
-      FloatingNavBarItem(
-        icon: Icons.home_outlined,
+        icon: AppIcons.homeOutlined,
         label: "home".tr(),
-        activeIcon: Icons.home,
+        activeIcon: AppIcons.home,
       ),
       FloatingNavBarItem(
-        icon: Icons.factory_outlined,
+        icon: AppIcons.workOutlined,
+        label: "work".tr(),
+        activeIcon: AppIcons.work,
+      ),
+      FloatingNavBarItem(
+        icon: AppIcons.bakeryOutlined,
         label: "myBakery".tr(),
-        activeIcon: Icons.factory,
+        activeIcon: AppIcons.bakery,
+      ),
+      FloatingNavBarItem(
+        icon: AppIcons.marketOutlined,
+        label: "market".tr(),
+        activeIcon: AppIcons.market,
       ),
     ];
     final List<Widget> tabs = [
-      WorkTabScreen(),
       MultiBlocProvider(
         providers: [
           BlocProvider(
@@ -48,10 +53,12 @@ class HomeScreen extends StatelessWidget {
         ],
         child: HomeTabScreen(),
       ),
+      WorkTabScreen(),
       BlocProvider(
         create: (context) => DependencyInjection.getIt<BakeryTabCubit>(),
         child: BakeryTabScreen(),
       ),
+      Scaffold()
     ];
     return BlocBuilder<LocationCubit, LocationState>(
       builder: (context, locationState) {
@@ -60,34 +67,31 @@ class HomeScreen extends StatelessWidget {
             builder: (context, selctedIndex) {
               return Scaffold(
                 extendBody: true,
-                bottomNavigationBar: Directionality(
-                  textDirection: ui.TextDirection.ltr,
-                  child: FloatingModernNavBar(
-                    height: 80,
-                    iconSize: 30,
-                    unselectedLabelStyle: TextStyle(fontSize: 15),
-                    selectedLabelStyle: TextStyle(fontSize: 15),
-                    selectedIconScale: 1,
-                    itemBorderRadius: 50,
-                    borderRadius: 50,
-                    elevation: 0,
-                    shadowColor: Colors.transparent,
-                    variant: FloatingNavBarVariant.modern,
-                    backgroundColor: context.isDark
-                        ? ThemingColors.black.withAlpha((0.5 * 255).toInt())
-                        : ThemingColors.white.withAlpha((0.5 * 255).toInt()),
-                    borderWidth: 2,
-                    borderColor: context.isDark
-                        ? ThemingColors.white.withAlpha((0.1 * 255).toInt())
-                        : ThemingColors.black.withAlpha((0.15 * 255).toInt()),
-                    selectedItemColor: Colors.transparent,
-                    selectedLabelColor: ThemingColors.primaryColor,
-                    splashColor: Colors.transparent,
-                    currentIndex: selctedIndex,
-                    onTap: (index) =>
-                        context.read<HomeScreenCubit>().changeTab(index),
-                    items: bottomNavBarItems,
-                  ),
+                bottomNavigationBar: FloatingModernNavBar(
+                  height: 80,
+                  iconSize: 35,
+                  unselectedLabelStyle: TextStyle(fontSize: 15),
+                  selectedLabelStyle: TextStyle(fontSize: 15),
+                  selectedIconScale: 1,
+                  itemBorderRadius: 50,
+                  borderRadius: 50,
+                  elevation: 0,
+                  shadowColor: Colors.transparent,
+                  variant: FloatingNavBarVariant.modern,
+                  backgroundColor: context.isDark
+                      ? ThemingColors.black.withAlpha((0.5 * 255).toInt())
+                      : ThemingColors.white.withAlpha((0.5 * 255).toInt()),
+                  borderWidth: 2,
+                  borderColor: context.isDark
+                      ? ThemingColors.white.withAlpha((0.1 * 255).toInt())
+                      : ThemingColors.black.withAlpha((0.15 * 255).toInt()),
+                  selectedItemColor: Colors.transparent,
+                  selectedLabelColor: ThemingColors.primaryColor,
+                  splashColor: Colors.transparent,
+                  currentIndex: selctedIndex,
+                  onTap: (index) =>
+                      context.read<HomeScreenCubit>().changeTab(index),
+                  items: bottomNavBarItems,
                 ),
                 body: Directionality(
                   textDirection: ui.TextDirection.ltr,

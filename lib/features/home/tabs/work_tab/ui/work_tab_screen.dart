@@ -1,4 +1,5 @@
 import 'package:bakemart/core/theming/theming_colors.dart';
+import 'package:bakemart/core/utils/constants/constant_icons.dart';
 import 'package:bakemart/core/utils/extensions/context_extensions.dart';
 import 'package:bakemart/features/home/tabs/work_tab/tabs/worker_tab/logic/delivery_sales_cubit/delivery_sales_cubit.dart';
 import 'package:bakemart/features/home/tabs/work_tab/tabs/worker_tab/logic/expenses_cubit/expenses_cubit.dart';
@@ -13,6 +14,7 @@ import 'package:buttons_tabbar/buttons_tabbar.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_svg/svg.dart';
 
 import '../../../../../core/dependency_injection/dependency_injection.dart';
 import '../tabs/delivery_tab/logic/delivery_cubit/delivery_cubit.dart';
@@ -62,8 +64,18 @@ class WorkTabScreen extends StatelessWidget {
               ),
               Tab(
                 icon: Padding(
-                  padding: .only(right: 5),
-                  child: Icon(Icons.factory_outlined, size: 17),
+                  padding: const EdgeInsets.only(right: 5),
+                  child: Builder(
+                    builder: (context) => SvgPicture.asset(
+                      ConstantIcons.bakeryOutlined,
+                      width: 20,
+                      height: 20,
+                      colorFilter: ColorFilter.mode(
+                        IconTheme.of(context).color ?? ThemingColors.primaryColor,
+                        BlendMode.srcIn,
+                      ),
+                    ),
+                  ),
                 ),
                 text: "bakeryTab".tr(),
               ),

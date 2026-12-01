@@ -10,6 +10,7 @@ import '../../../../../../../core/shared/models/user_model.dart';
 import '../../../../../../../core/utils/enums/buckts.dart';
 import '../../../../../../../core/utils/enums/order_statuses.dart';
 import '../../../../../../../core/utils/enums/orders_table_columns.dart';
+import '../../../../../../../core/utils/enums/user_statuses.dart';
 import '../../../../../../../core/utils/enums/users_table_columns.dart';
 
 class DeliveryRepo {
@@ -172,7 +173,7 @@ class DeliveryRepo {
 
       await _supabase
           .from(Tables.users)
-          .update({UsersTableColumns.pending: true})
+          .update({UsersTableColumns.status: UserStatuses.verificationPending})
           .eq(UsersTableColumns.id, userId);
 
       return SuccessResponse(null);

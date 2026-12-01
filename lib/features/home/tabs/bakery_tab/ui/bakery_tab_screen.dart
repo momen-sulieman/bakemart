@@ -178,32 +178,37 @@ class BakeryTabScreen extends StatelessWidget {
               extendBody: true,
               appBar: AppBar(
                 backgroundColor: Colors.transparent,
-                title: ButtonsTabBar(
-                  duration: 0,
-                  splashColor: Colors.transparent,
-                  backgroundColor: Colors.transparent,
-                  unselectedBackgroundColor: context.isDark
-                      ? ThemingColors.lightGrey.withAlpha((0.15 * 255).toInt())
-                      : ThemingColors.darkGrey.withAlpha((0.09 * 255).toInt()),
-                  contentPadding: .symmetric(horizontal: 25),
-                  radius: 50,
-                  borderWidth: 2,
-                  borderColor: ThemingColors.primaryColor,
-                  unselectedBorderColor: Colors.transparent,
-                  labelStyle: TextStyle(
-                    color: ThemingColors.primaryColor,
-                    fontWeight: .bold,
+                title: Center(
+                  child: ButtonsTabBar(
+                    duration: 0,
+                    buttonMargin: .symmetric(vertical: 6, horizontal: 4),
+                    splashColor: Colors.transparent,
+                    backgroundColor: Colors.transparent,
+                    unselectedBackgroundColor: context.isDark
+                        ? ThemingColors.lightGrey.withAlpha((0.15 * 255).toInt())
+                        : ThemingColors.darkGrey.withAlpha((0.09 * 255).toInt()),
+                    contentPadding: .symmetric(horizontal: 15),
+                    radius: 50,
+                    borderWidth: 3,
+                    borderColor: ThemingColors.primaryColor.withAlpha((0.3*255).toInt()),
+                    unselectedBorderColor: Colors.transparent,
+                    labelStyle: TextStyle(
+                      fontSize: context.locale.languageCode=="ar"? 15:13,
+                      color: ThemingColors.primaryColor,
+                      fontWeight: .bold,
+                    ),
+                    unselectedLabelStyle: TextStyle(
+                      fontSize: context.locale.languageCode=="ar"? 15:13,
+                      color: context.isDark
+                          ? ThemingColors.white.withAlpha((0.4 * 255).toInt())
+                          : ThemingColors.darkGrey.withAlpha((0.5 * 255).toInt()),
+                    ),
+                    tabs: [
+                      Tab(text: "settingsTab".tr()),
+                      Tab(text: "recordsTab".tr()),
+                      Tab(text: "storageTab".tr()),
+                    ],
                   ),
-                  unselectedLabelStyle: TextStyle(
-                    color: context.isDark
-                        ? ThemingColors.white.withAlpha((0.4 * 255).toInt())
-                        : ThemingColors.darkGrey.withAlpha((0.5 * 255).toInt()),
-                  ),
-                  tabs: [
-                    Tab(text: "settingsTab".tr()),
-                    Tab(text: "recordsTab".tr()),
-                    Tab(text: "storageTab".tr()),
-                  ],
                 ),
               ),
               body: TabBarView(

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:bakemart/core/network/response_result.dart';
 import 'package:bakemart/core/shared/models/order_model.dart';
+import 'package:bakemart/core/shared/models/storage_process_model.dart';
 import 'package:bakemart/core/shared/widgets/cart/data/cart_repo.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -124,7 +125,7 @@ class CartCubit extends Cubit<CartState> {
         .map((p) => p.branchId)
         .toSet();
     updatedBakeries.removeWhere((id, _) => !remainingBranchIds.contains(id));
-    if (updatedBakeries.isEmpty) {
+    if (updatedBakeries.isEmpty && cart.items.isEmpty) {
       cart = Cart();
       emit(CartInitial());
       return;
@@ -149,6 +150,64 @@ class CartCubit extends Cubit<CartState> {
       product: product,
       selectedQuantity: quantity,
     );
+    _recalculate();
+    emit(CartUpdated(cart));
+  }
+  String _storageKey(String ownerId, String branchId, String item) =>
+      Cart.storageItemKey(ownerId, branchId, item);
+
+  void addStorageItemToCart({required StorageProcessModel storageItem}) {
+    cart = _repo.addStorageItemToCart(
+      currentCart: cart,
+      storageItem: storageItem,
+    );
+    _recalculate();
+    emit(CartUpdated(cart));
+  }
+
+  void updateStorageItemQuantity({
+    required String ownerId,
+    required String branchId,
+    required String item,
+    required int quantity,
+  }) {
+    if (quantity <= 0) {
+      removeStorageItemFromCart(
+        ownerId: ownerId,
+        branchId: branchId,
+        item: item,
+      );
+      return;
+    }
+    final String key = _storageKey(ownerId, branchId, item);
+    final StorageProcessModel? existing = cart.items[key];
+    if (existing == null) return;
+    cart = cart.copyWith(
+      items: {
+        ...cart.items,
+        key: existing.copyWith(
+          data: existing.data.copyWith(),
+        ),
+      },
+    );
+    _recalculate();
+    emit(CartUpdated(cart));
+  }
+
+  void removeStorageItemFromCart({
+    required String ownerId,
+    required String branchId,
+    required String item,
+  }) {
+    final String key = _storageKey(ownerId, branchId, item);
+    final Map<String, StorageProcessModel> updatedItems =
+    Map<String, StorageProcessModel>.from(cart.items)..remove(key);
+    if (updatedItems.isEmpty && cart.products.isEmpty) {
+      cart = Cart();
+      emit(CartInitial());
+      return;
+    }
+    cart = cart.copyWith(items: updatedItems);
     _recalculate();
     emit(CartUpdated(cart));
   }
@@ -188,12 +247,30 @@ class CartCubit extends Cubit<CartState> {
   String cartKey(String productId, String branchId) =>
       Cart.itemKey(productId, branchId);
 
-  bool isInCart(String productId, String branchId) {
+  bool isInCart({
+    String? productId,
+    String? branchId,
+    List<StorageProcessModel>? storageItems,
+  }) {
     final current = state;
-    if (current is CartUpdated) {
+    if (current is! CartUpdated) return false;
+
+    if (productId != null && branchId != null) {
       return (current.cart.quantities[Cart.itemKey(productId, branchId)] ?? 0) >
           0;
     }
+
+    if (storageItems != null) {
+      return storageItems.any((storageItem) {
+        final String key = Cart.storageItemKey(
+          storageItem.ownerId,
+          storageItem.branchId,
+          storageItem.item,
+        );
+        return current.cart.items[key]?.data.packings.isNotEmpty??false;
+      });
+    }
+
     return false;
   }
 
@@ -233,7 +310,6 @@ class CartCubit extends Cubit<CartState> {
     cart = cart.copyWith(
       orderPrice: orderPrice,
       deliveryFee: deliveryFee,
-      totalBill: orderPrice + deliveryFee,
     );
   }
 

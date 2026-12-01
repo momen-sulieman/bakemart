@@ -710,7 +710,6 @@ class ProductsSettingsTile extends StatelessWidget {
                                     branchIds: cubit.bakeries
                                         .map((b) => b.branchId)
                                         .toList(),
-                                    initialFlourIndex: 1,
                                     onSave: (products, image) => cubit
                                         .addProducts(products, image: image),
                                   ),

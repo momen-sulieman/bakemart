@@ -446,7 +446,7 @@ class BakeryTabCubit extends Cubit<BakeryTabState> {
       }
       if (pendingCertificateImage != null && ownerId != null) {
         final certificateImageCubit = _imageCubitFactory(
-          Buckets.bakeryCertificateImages,
+          Buckets.bakeryConfirmationImages,
         );
         await certificateImageCubit.uploadImage(
           pendingCertificateImage!,

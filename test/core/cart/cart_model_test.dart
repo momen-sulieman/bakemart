@@ -41,7 +41,6 @@ void main() {
       quantities: {'p1': 1},
       orderPrice: 10,
       deliveryFee: 2,
-      totalBill: 12,
       userLat: 1,
       userLng: 2,
       street: 'S',

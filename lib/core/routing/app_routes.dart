@@ -5,6 +5,7 @@ enum AppRoutes {
   signIn("/signIn"),
   forgotPassword("/forgotPassword"),
   home("/home"),
+  administration("/administration"),
   deliveryRouteMap("/deliveryRouteMap"),
   bakeryDetails("/bakeryDetails");
 

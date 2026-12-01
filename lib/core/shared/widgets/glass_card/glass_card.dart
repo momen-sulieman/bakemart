@@ -10,6 +10,7 @@ class GlassCard extends StatelessWidget {
   final bool dark,responsive;
   final Widget child;
   final double radius,otherRadius;
+  final double? corner;
   final EdgeInsetsGeometry? margin;
   final EdgeInsetsGeometry? padding;
 
@@ -19,6 +20,7 @@ class GlassCard extends StatelessWidget {
     this.dark = false,
     this.responsive = false,
     this.radius = 30,
+    this.corner,
     this.otherRadius = 0,
     required this.margin,
     required this.padding,
@@ -33,7 +35,7 @@ class GlassCard extends StatelessWidget {
       padding: padding,
       decoration: BoxDecoration(
         borderRadius: .only(
-          topRight:!responsive? .circular(otherRadius): .circular(context.locale.languageCode == 'en'? otherRadius:radius),
+          topRight:(corner!=null)? .circular(corner!):!responsive? .circular(otherRadius): .circular(context.locale.languageCode == 'en'? otherRadius:radius),
           bottomLeft:!responsive? .circular(otherRadius): .circular(context.locale.languageCode == 'en'? otherRadius:radius),
           topLeft:!responsive? .circular(radius): .circular(context.locale.languageCode == 'en'? radius:otherRadius),
           bottomRight:!responsive? .circular(radius): .circular(context.locale.languageCode == 'en'? radius:otherRadius)

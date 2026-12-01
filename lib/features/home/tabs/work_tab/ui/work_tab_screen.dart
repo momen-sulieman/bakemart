@@ -35,21 +35,24 @@ class WorkTabScreen extends StatelessWidget {
           backgroundColor: Colors.transparent,
           title: ButtonsTabBar(
             duration: 0,
+            buttonMargin: .symmetric(vertical: 6, horizontal: 4),
             splashColor: Colors.transparent,
             backgroundColor: Colors.transparent,
             unselectedBackgroundColor: context.isDark
                 ? ThemingColors.lightGrey.withAlpha((0.15 * 255).toInt())
                 : ThemingColors.darkGrey.withAlpha((0.09 * 255).toInt()),
-            contentPadding: .symmetric(horizontal: 25),
+            contentPadding: .symmetric(horizontal: 15),
             radius: 50,
-            borderWidth: 2,
-            borderColor: ThemingColors.primaryColor,
+            borderWidth: 3,
+            borderColor: ThemingColors.primaryColor.withAlpha((0.3*255).toInt()),
             unselectedBorderColor: Colors.transparent,
             labelStyle: TextStyle(
+              fontSize: context.locale.languageCode=="ar"? 15:13,
               color: ThemingColors.primaryColor,
               fontWeight: .bold,
             ),
             unselectedLabelStyle: TextStyle(
+                fontSize: context.locale.languageCode=="ar"? 15:13,
               color: context.isDark
                   ? ThemingColors.white.withAlpha((0.4 * 255).toInt())
                   : ThemingColors.darkGrey.withAlpha((0.5 * 255).toInt()),
@@ -58,7 +61,7 @@ class WorkTabScreen extends StatelessWidget {
               Tab(
                 icon: Padding(
                   padding: .only(right: 5),
-                  child: Icon(Icons.delivery_dining_outlined, size: 17),
+                  child: Icon(Icons.delivery_dining_outlined, size: 22),
                 ),
                 text: "deliveryTab".tr(),
               ),

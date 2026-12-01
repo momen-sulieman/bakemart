@@ -11,6 +11,7 @@ import 'package:bakemart/features/home/tabs/work_tab/tabs/worker_tab/logic/windo
 import 'package:bakemart/features/home/tabs/work_tab/tabs/worker_tab/logic/worker_cubit/worker_cubit.dart';
 import 'package:bakemart/features/home/tabs/work_tab/tabs/worker_tab/ui/widgets/delivery_man_orders_screen.dart';
 import 'package:bakemart/features/home/tabs/work_tab/tabs/worker_tab/ui/widgets/expenses_tile.dart';
+import 'package:bakemart/features/home/tabs/work_tab/tabs/worker_tab/ui/widgets/recipe_dialog.dart';
 import 'package:bakemart/features/home/tabs/work_tab/tabs/worker_tab/ui/widgets/shift_history_tile.dart';
 import 'package:bakemart/features/home/tabs/work_tab/tabs/worker_tab/ui/widgets/work_sheet_tile.dart';
 import 'package:easy_localization/easy_localization.dart';
@@ -72,14 +73,70 @@ class WorkerTabScreen extends StatelessWidget {
         .toList();
   }
 
+  Widget _numberRow(
+    BuildContext context, {
+    required String label,
+    required TextEditingController controller,
+    VoidCallback? onTap,
+    ValueChanged<String>? onChanged,
+  }) {
+    final Color borderColor = context.isDark
+        ? ThemingColors.white
+        : ThemingColors.black;
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Expanded(
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 13),
+          ),
+        ),
+        SizedBox(
+          width: 60,
+          height: 25,
+          child: TextFormField(
+            controller: controller,
+            keyboardType: TextInputType.number,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 13),
+            onTap: onTap,
+            onChanged: onChanged,
+            cursorColor: context.isDark
+                ? Colors.white.withAlpha((0.5 * 255).toInt())
+                : ThemingColors.black.withAlpha((0.5 * 255).toInt()),
+            cursorHeight: 12,
+            decoration: InputDecoration(
+              border: InputBorder.none,
+              contentPadding: const EdgeInsets.symmetric(vertical: 2),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(5),
+                borderSide: BorderSide(color: borderColor, width: 0.1),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(5),
+                borderSide: BorderSide(color: borderColor, width: 0.1),
+              ),
+              errorBorder: InputBorder.none,
+              disabledBorder: InputBorder.none,
+              isDense: true,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    TextEditingController numberOfBatchesController = TextEditingController(
-      text: "0",
-    );
+    TextEditingController numberOfBatchesController = TextEditingController();
     TextEditingController manufacturingWasteController = TextEditingController(
       text: "0",
     );
+    TextEditingController treysPerSackController = TextEditingController();
+    TextEditingController productPerTreyController = TextEditingController();
     TextEditingController workerNumberOfBatchesController =
         TextEditingController(text: "0");
     final cubit = context.read<WorkerCubit>();
@@ -373,11 +430,11 @@ class WorkerTabScreen extends StatelessWidget {
                                   fontSize: 12,
                                   color: context.isDark
                                       ? ThemingColors.white.withAlpha(
-                                    (0.4 * 255).toInt(),
-                                  )
+                                          (0.4 * 255).toInt(),
+                                        )
                                       : ThemingColors.black.withAlpha(
-                                    (0.4 * 255).toInt(),
-                                  ),
+                                          (0.4 * 255).toInt(),
+                                        ),
                                 ),
                               ),
                             ],
@@ -705,13 +762,45 @@ class WorkerTabScreen extends StatelessWidget {
                                       workerState.products![index];
                                   return ProductSlider(
                                     rightAction: (controller) async {
-                                      numberOfBatchesController.text = 0
-                                          .toString();
-                                      manufacturingWasteController.text = 0
-                                          .toString();
+                                      bool isPositive(
+                                        TextEditingController textController,
+                                      ) {
+                                        final int? value = int.tryParse(
+                                          textController.text.toEnglishDigits(),
+                                        );
+                                        return value != null && value > 0;
+                                      }
+
+                                      void validateProductionForm() {
+                                        productionCubit.setInputValidity(
+                                          isPositive(
+                                                numberOfBatchesController,
+                                              ) &&
+                                              isPositive(
+                                                treysPerSackController,
+                                              ) &&
+                                              isPositive(
+                                                productPerTreyController,
+                                              ),
+                                        );
+                                      }
+
+                                      numberOfBatchesController.clear();
+                                      manufacturingWasteController.text = "0";
+                                      treysPerSackController.text =
+                                          product.treysPerSack?.toString() ??
+                                          '';
+                                      productPerTreyController.text =
+                                          product.productPerTrey?.toString() ??
+                                          '';
                                       productionCubit.setInputValidity(false);
                                       productionCubit.setAddingWorker(false);
                                       productionCubit.emptyWorkersSheet();
+                                      productionCubit.setRecipe(false);
+                                      productionCubit.prepareRecipe(
+                                        product: product,
+                                        items: cubit.storage.items,
+                                      );
                                       showModalBottomSheet(
                                         context: context,
                                         barrierColor: Colors.transparent,
@@ -887,6 +976,10 @@ class WorkerTabScreen extends StatelessWidget {
                                                                         child: GlassCard(
                                                                           margin:
                                                                               .zero,
+                                                                          radius:
+                                                                              10,
+                                                                          otherRadius:
+                                                                              10,
                                                                           padding: .symmetric(
                                                                             horizontal:
                                                                                 20,
@@ -948,145 +1041,65 @@ class WorkerTabScreen extends StatelessWidget {
                                                                         ),
                                                                         child: Column(
                                                                           children: [
-                                                                            Row(
-                                                                              mainAxisAlignment: .spaceBetween,
-                                                                              children: [
-                                                                                Text(
-                                                                                  "numberOfBatches".tr(),
-                                                                                  style: TextStyle(
-                                                                                    fontSize: 13,
-                                                                                  ),
-                                                                                ),
-                                                                                SizedBox(
-                                                                                  width: 60,
-                                                                                  child: TextFormField(
-                                                                                    controller: numberOfBatchesController,
-                                                                                    keyboardType: TextInputType.number,
-                                                                                    textAlign: TextAlign.center,
-                                                                                    style: TextStyle(
-                                                                                      fontSize: 13,
-                                                                                    ),
-                                                                                    onTap: () {
-                                                                                      numberOfBatchesController.text = "";
-                                                                                      productionCubit.setInputValidity(
-                                                                                        false,
-                                                                                      );
-                                                                                    },
-                                                                                    onChanged:
-                                                                                        (
-                                                                                          text,
-                                                                                        ) {
-                                                                                          final input = int.tryParse(
-                                                                                            text,
-                                                                                          );
-                                                                                          final inputValid =
-                                                                                              input !=
-                                                                                                  null &&
-                                                                                              input >
-                                                                                                  0;
-                                                                                          if (inputValid) {
-                                                                                            productionCubit.setInputValidity(
-                                                                                              true,
-                                                                                            );
-                                                                                          } else {
-                                                                                            productionCubit.setInputValidity(
-                                                                                              false,
-                                                                                            );
-                                                                                          }
-                                                                                        },
-                                                                                    decoration: InputDecoration(
-                                                                                      border: InputBorder.none,
-                                                                                      contentPadding: .symmetric(
-                                                                                        vertical: 2,
-                                                                                      ),
-                                                                                      focusedBorder: OutlineInputBorder(
-                                                                                        borderRadius: BorderRadius.circular(
-                                                                                          5,
-                                                                                        ),
-                                                                                        borderSide: BorderSide(
-                                                                                          color: context.isDark
-                                                                                              ? ThemingColors.white
-                                                                                              : ThemingColors.black,
-                                                                                          width: 0.1,
-                                                                                        ),
-                                                                                      ),
-                                                                                      enabledBorder: OutlineInputBorder(
-                                                                                        borderRadius: BorderRadius.circular(
-                                                                                          5,
-                                                                                        ),
-                                                                                        borderSide: BorderSide(
-                                                                                          color: context.isDark
-                                                                                              ? ThemingColors.white
-                                                                                              : ThemingColors.black,
-                                                                                          width: 0.1,
-                                                                                        ),
-                                                                                      ),
-                                                                                      errorBorder: InputBorder.none,
-                                                                                      disabledBorder: InputBorder.none,
-                                                                                      isDense: true,
-                                                                                    ),
-                                                                                  ),
-                                                                                ),
-                                                                              ],
+                                                                            _numberRow(
+                                                                              context,
+                                                                              label: "numberOfSacks".tr(),
+                                                                              controller: numberOfBatchesController,
+                                                                              onTap: () {
+                                                                                numberOfBatchesController.text = "";
+                                                                                productionCubit.setInputValidity(
+                                                                                  false,
+                                                                                );
+                                                                              },
+                                                                              onChanged:
+                                                                                  (
+                                                                                    _,
+                                                                                  ) => validateProductionForm(),
                                                                             ),
-                                                                            SizedBox(
+                                                                            const SizedBox(
                                                                               height: 10,
                                                                             ),
-                                                                            Row(
-                                                                              mainAxisAlignment: .spaceBetween,
-                                                                              children: [
-                                                                                Text(
-                                                                                  "manufacturingWaste".tr(),
-                                                                                  style: TextStyle(
-                                                                                    fontSize: 13,
-                                                                                  ),
-                                                                                ),
-                                                                                SizedBox(
-                                                                                  width: 60,
-                                                                                  child: TextFormField(
-                                                                                    controller: manufacturingWasteController,
-                                                                                    keyboardType: TextInputType.number,
-                                                                                    textAlign: TextAlign.center,
-                                                                                    style: TextStyle(
-                                                                                      fontSize: 13,
-                                                                                    ),
-                                                                                    onTap: () {
-                                                                                      manufacturingWasteController.text = "";
-                                                                                    },
-                                                                                    decoration: InputDecoration(
-                                                                                      border: InputBorder.none,
-                                                                                      contentPadding: .symmetric(
-                                                                                        vertical: 2,
-                                                                                      ),
-                                                                                      focusedBorder: OutlineInputBorder(
-                                                                                        borderRadius: BorderRadius.circular(
-                                                                                          5,
-                                                                                        ),
-                                                                                        borderSide: BorderSide(
-                                                                                          color: context.isDark
-                                                                                              ? ThemingColors.white
-                                                                                              : ThemingColors.black,
-                                                                                          width: 0.1,
-                                                                                        ),
-                                                                                      ),
-                                                                                      enabledBorder: OutlineInputBorder(
-                                                                                        borderRadius: BorderRadius.circular(
-                                                                                          5,
-                                                                                        ),
-                                                                                        borderSide: BorderSide(
-                                                                                          color: context.isDark
-                                                                                              ? ThemingColors.white
-                                                                                              : ThemingColors.black,
-                                                                                          width: 0.1,
-                                                                                        ),
-                                                                                      ),
-                                                                                      errorBorder: InputBorder.none,
-                                                                                      disabledBorder: InputBorder.none,
-                                                                                      isDense: true,
-                                                                                    ),
-                                                                                  ),
-                                                                                ),
-                                                                              ],
+                                                                            _numberRow(
+                                                                              context,
+                                                                              label: "manufacturingWaste".tr(),
+                                                                              controller: manufacturingWasteController,
+                                                                              onTap: () => manufacturingWasteController.text = "",
+                                                                            ),
+                                                                            const SizedBox(
+                                                                              height: 10,
+                                                                            ),
+                                                                            _numberRow(
+                                                                              context,
+                                                                              label: "treysPerSack".tr(),
+                                                                              controller: treysPerSackController,
+                                                                              onTap: () {
+                                                                                treysPerSackController.text = "";
+                                                                                productionCubit.setInputValidity(
+                                                                                  false,
+                                                                                );
+                                                                              },
+                                                                              onChanged:
+                                                                                  (
+                                                                                    _,
+                                                                                  ) => validateProductionForm(),
+                                                                            ),
+                                                                            const SizedBox(
+                                                                              height: 10,
+                                                                            ),
+                                                                            _numberRow(
+                                                                              context,
+                                                                              label: "productPerTrey".tr(),
+                                                                              controller: productPerTreyController,
+                                                                              onTap: () {
+                                                                                productPerTreyController.text = "";
+                                                                                productionCubit.setInputValidity(
+                                                                                  false,
+                                                                                );
+                                                                              },
+                                                                              onChanged:
+                                                                                  (
+                                                                                    _,
+                                                                                  ) => validateProductionForm(),
                                                                             ),
                                                                           ],
                                                                         ),
@@ -1103,6 +1116,8 @@ class WorkerTabScreen extends StatelessWidget {
                                                                               margin: .zero,
                                                                               padding: .zero,
                                                                               green: true,
+                                                                              radius: 10,
+                                                                              otherRadius: 10,
                                                                               child: Row(
                                                                                 mainAxisAlignment: .spaceBetween,
                                                                                 children: [
@@ -1783,124 +1798,192 @@ class WorkerTabScreen extends StatelessWidget {
                                                                         ),
                                                                       Row(
                                                                         children: [
-                                                                          productionCubit.formValidity
-                                                                              ? InkWell(
-                                                                                  hoverColor: Colors.transparent,
-                                                                                  splashColor: Colors.transparent,
-                                                                                  highlightColor: Colors.transparent,
-                                                                                  onTap: () {
-                                                                                    numberOfBatchesController.text = "0";
-                                                                                    manufacturingWasteController.text = "0";
-                                                                                    productionCubit.emptyWorkersSheet();
-                                                                                    productionCubit.setAddingWorker(
-                                                                                      false,
-                                                                                    );
-                                                                                    productionCubit.setInputValidity(
-                                                                                      false,
-                                                                                    );
-                                                                                    Navigator.pop(
-                                                                                      modalBottomSheetContext,
-                                                                                    );
-                                                                                  },
-                                                                                  child: GlassCard(
-                                                                                    margin: .symmetric(
-                                                                                      horizontal: 6,
-                                                                                    ),
-                                                                                    padding: .symmetric(
-                                                                                      vertical: 2,
-                                                                                      horizontal: 10,
-                                                                                    ),
-                                                                                    child: Icon(
-                                                                                      Icons.arrow_downward,
-                                                                                      size: 20,
-                                                                                      color: Colors.redAccent,
-                                                                                    ),
+                                                                          Expanded(
+                                                                            child: InkWell(
+                                                                              onTap: () {
+                                                                                productionCubit.syncRecipeSacks(
+                                                                                  int.tryParse(
+                                                                                    numberOfBatchesController.text.toEnglishDigits(),
                                                                                   ),
-                                                                                )
-                                                                              : Expanded(
-                                                                                  child: InkWell(
-                                                                                    hoverColor: Colors.transparent,
-                                                                                    splashColor: Colors.transparent,
-                                                                                    highlightColor: Colors.transparent,
-                                                                                    onTap: () {
-                                                                                      numberOfBatchesController.text = "0";
-                                                                                      manufacturingWasteController.text = "0";
-                                                                                      productionCubit.emptyWorkersSheet();
-                                                                                      productionCubit.setAddingWorker(
-                                                                                        false,
-                                                                                      );
-                                                                                      productionCubit.setInputValidity(
-                                                                                        false,
-                                                                                      );
-                                                                                      Navigator.pop(
-                                                                                        modalBottomSheetContext,
-                                                                                      );
-                                                                                    },
-                                                                                    child: GlassCard(
-                                                                                      margin: .symmetric(
-                                                                                        horizontal: 6,
+                                                                                );
+                                                                                showDialog(
+                                                                                  context: context,
+                                                                                  barrierColor: Colors.transparent,
+                                                                                  builder:
+                                                                                      (
+                                                                                        _,
+                                                                                      ) => BlocProvider.value(
+                                                                                        value: productionCubit,
+                                                                                        child: RecipeDialog(
+                                                                                          items: cubit.storage.items,
+                                                                                          onDone: productionCubit.saveRecipe,
+                                                                                        ),
                                                                                       ),
-                                                                                      padding: .symmetric(
-                                                                                        vertical: 2,
-                                                                                      ),
-                                                                                      child: Icon(
-                                                                                        Icons.arrow_downward,
-                                                                                        size: 20,
-                                                                                        color: Colors.redAccent,
-                                                                                      ),
-                                                                                    ),
-                                                                                  ),
+                                                                                );
+                                                                              },
+                                                                              child: GlassCard(
+                                                                                margin: .symmetric(
+                                                                                  horizontal: 6,
                                                                                 ),
-                                                                          if (productionCubit
-                                                                              .formValidity)
-                                                                            Expanded(
-                                                                              child: InkWell(
-                                                                                hoverColor: Colors.transparent,
-                                                                                splashColor: Colors.transparent,
-                                                                                highlightColor: Colors.transparent,
-                                                                                onTap: () async {
-                                                                                  Navigator.pop(
-                                                                                    modalBottomSheetContext,
-                                                                                  );
-                                                                                  controller.loading();
-                                                                                  await productionCubit.postProduction(
-                                                                                    batchCounter:
-                                                                                        int.tryParse(
-                                                                                          numberOfBatchesController.text,
-                                                                                        ) ??
-                                                                                        0,
-                                                                                    manufacturingWasteCounter:
-                                                                                        int.tryParse(
-                                                                                          manufacturingWasteController.text,
-                                                                                        ) ??
-                                                                                        0,
-                                                                                    product: product,
-                                                                                    currentStorage: cubit.storage!,
-                                                                                  );
-                                                                                  controller.success();
-                                                                                  await Future.delayed(
-                                                                                    Duration(
-                                                                                      seconds: 2,
+                                                                                padding: .symmetric(
+                                                                                  vertical: 5,
+                                                                                ),
+                                                                                green: productionCubit.recipeChecked,
+                                                                                orange: !productionCubit.recipeChecked,
+                                                                                child: Center(
+                                                                                  child: Text(
+                                                                                    "Recipe",
+                                                                                    style: TextStyle(
+                                                                                      fontSize: 12,
+                                                                                      fontWeight: .bold,
+                                                                                      color: ThemingColors.primaryColor,
                                                                                     ),
-                                                                                  );
-                                                                                  controller.reset();
-                                                                                },
-                                                                                child: GlassCard(
-                                                                                  margin: .symmetric(
-                                                                                    horizontal: 6,
-                                                                                  ),
-                                                                                  padding: .symmetric(
-                                                                                    vertical: 2,
-                                                                                  ),
-                                                                                  child: Icon(
-                                                                                    Icons.done,
-                                                                                    size: 18,
-                                                                                    color: Colors.green,
                                                                                   ),
                                                                                 ),
                                                                               ),
                                                                             ),
+                                                                          ),
                                                                         ],
+                                                                      ),
+                                                                      SizedBox(
+                                                                        height:
+                                                                            10,
+                                                                      ),
+                                                                      SizedBox(
+                                                                        height:
+                                                                            40,
+                                                                        child:
+                                                                            productionCubit.recipeChecked
+                                                                            ? Row(
+                                                                                children: [
+                                                                                  productionCubit.formValidity
+                                                                                      ? InkWell(
+                                                                                          hoverColor: Colors.transparent,
+                                                                                          splashColor: Colors.transparent,
+                                                                                          highlightColor: Colors.transparent,
+                                                                                          onTap: () {
+                                                                                            numberOfBatchesController.clear();
+                                                                                            manufacturingWasteController.text = "0";
+                                                                                            productionCubit.emptyWorkersSheet();
+                                                                                            productionCubit.setAddingWorker(
+                                                                                              false,
+                                                                                            );
+                                                                                            productionCubit.setInputValidity(
+                                                                                              false,
+                                                                                            );
+                                                                                            Navigator.pop(
+                                                                                              modalBottomSheetContext,
+                                                                                            );
+                                                                                          },
+                                                                                          child: GlassCard(
+                                                                                            margin: .symmetric(
+                                                                                              horizontal: 6,
+                                                                                            ),
+                                                                                            padding: .symmetric(
+                                                                                              vertical: 2,
+                                                                                              horizontal: 10,
+                                                                                            ),
+                                                                                            child: Icon(
+                                                                                              Icons.arrow_downward,
+                                                                                              size: 20,
+                                                                                              color: Colors.redAccent,
+                                                                                            ),
+                                                                                          ),
+                                                                                        )
+                                                                                      : Expanded(
+                                                                                          child: InkWell(
+                                                                                            hoverColor: Colors.transparent,
+                                                                                            splashColor: Colors.transparent,
+                                                                                            highlightColor: Colors.transparent,
+                                                                                            onTap: () {
+                                                                                              numberOfBatchesController.clear();
+                                                                                              manufacturingWasteController.text = "0";
+                                                                                              productionCubit.emptyWorkersSheet();
+                                                                                              productionCubit.setAddingWorker(
+                                                                                                false,
+                                                                                              );
+                                                                                              productionCubit.setInputValidity(
+                                                                                                false,
+                                                                                              );
+                                                                                              Navigator.pop(
+                                                                                                modalBottomSheetContext,
+                                                                                              );
+                                                                                            },
+                                                                                            child: GlassCard(
+                                                                                              margin: .symmetric(
+                                                                                                horizontal: 6,
+                                                                                              ),
+                                                                                              padding: .symmetric(
+                                                                                                vertical: 2,
+                                                                                              ),
+                                                                                              child: Icon(
+                                                                                                Icons.arrow_downward,
+                                                                                                size: 20,
+                                                                                                color: Colors.redAccent,
+                                                                                              ),
+                                                                                            ),
+                                                                                          ),
+                                                                                        ),
+                                                                                  if (productionCubit.formValidity)
+                                                                                    Expanded(
+                                                                                      child: InkWell(
+                                                                                        hoverColor: Colors.transparent,
+                                                                                        splashColor: Colors.transparent,
+                                                                                        highlightColor: Colors.transparent,
+                                                                                        onTap: () async {
+                                                                                          Navigator.pop(
+                                                                                            modalBottomSheetContext,
+                                                                                          );
+                                                                                          controller.loading();
+                                                                                          await productionCubit.postProduction(
+                                                                                            batchCounter:
+                                                                                                int.tryParse(
+                                                                                                  numberOfBatchesController.text.toEnglishDigits(),
+                                                                                                ) ??
+                                                                                                0,
+                                                                                            manufacturingWasteCounter:
+                                                                                                int.tryParse(
+                                                                                                  manufacturingWasteController.text.toEnglishDigits(),
+                                                                                                ) ??
+                                                                                                0,
+                                                                                            treysPerSack:
+                                                                                                int.tryParse(
+                                                                                                  treysPerSackController.text.toEnglishDigits(),
+                                                                                                ) ??
+                                                                                                0,
+                                                                                            productPerTrey:
+                                                                                                int.tryParse(
+                                                                                                  productPerTreyController.text.toEnglishDigits(),
+                                                                                                ) ??
+                                                                                                0,
+                                                                                            product: product,
+                                                                                          );
+                                                                                          controller.success();
+                                                                                          await Future.delayed(
+                                                                                            Duration(
+                                                                                              seconds: 2,
+                                                                                            ),
+                                                                                          );
+                                                                                          controller.reset();
+                                                                                        },
+                                                                                        child: GlassCard(
+                                                                                          margin: .symmetric(
+                                                                                            horizontal: 6,
+                                                                                          ),
+                                                                                          padding: .symmetric(
+                                                                                            vertical: 2,
+                                                                                          ),
+                                                                                          child: Icon(
+                                                                                            Icons.done,
+                                                                                            size: 18,
+                                                                                            color: Colors.green,
+                                                                                          ),
+                                                                                        ),
+                                                                                      ),
+                                                                                    ),
+                                                                                ],
+                                                                              )
+                                                                            : SizedBox(),
                                                                       ),
                                                                     ],
                                                                   ),

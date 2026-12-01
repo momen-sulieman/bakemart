@@ -45,7 +45,10 @@ class HomeRepo {
     required String userId,
   }) async {
     try {
-      await _supabase.storage.from(Buckets.usersImages).remove(["$userId.jpg"]);
+      final removed = await _supabase.storage.from(Buckets.usersImages).remove([
+        "$userId.jpg",
+      ]);
+      if (removed.isEmpty) return FailureResponse("Image was not deleted");
       return await setProfileImageStatus(userId: userId, hasImage: false);
     } on StorageException catch (error) {
       return FailureResponse(error.message);

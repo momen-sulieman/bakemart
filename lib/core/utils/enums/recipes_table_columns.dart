@@ -17,6 +17,12 @@ class RecipesTableColumns {
   static const String anise = 'anise';
   static const String mahlab = 'mahlab';
   static const String cinnamon = 'cinnamon';
+  static const String chia = 'chia';
+  static const String flax = 'flax';
+  static const String gardenCress = 'garden_cress';
+  static const String pumpkinSeeds = 'pumpkin_seeds';
+  static const String turmeric = 'turmeric';
+  static const String hummus = 'hummus';
   static const String bakingPowder = 'baking_powder';
   static const String bakingSoda = 'baking_soda';
   static const String chocolate = 'chocolate';
@@ -32,6 +38,9 @@ class RecipesTableColumns {
   static const String cocoa = 'cocoa';
   static const String coconutPowder = 'coconut_powder';
   static const String blackMolasses = 'black_molasses';
+  static const String jelly = 'jelly';
+  static const String jam = 'jam';
+  static const String lotus = 'lotus';
   static const String whiteCheese = 'white_cheese';
   static const String roumyCheese = 'roumy_cheese';
   static const String istanbouliCheese = 'istanbouli_cheese';
@@ -41,4 +50,7 @@ class RecipesTableColumns {
   static const String cashew = 'cashew';
   static const String almond = 'almond';
   static const String pistachio = 'pistachio';
+  static const String walnut = 'walnut';
+  static const String hazelnut = 'hazelnut';
+  static const String raisin = 'raisin';
 }

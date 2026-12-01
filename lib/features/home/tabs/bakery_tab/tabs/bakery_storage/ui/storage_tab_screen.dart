@@ -1,4 +1,8 @@
+import 'package:bakemart/core/shared/models/packing_model.dart';
+import 'package:bakemart/core/shared/models/storage_item_model.dart';
+import 'package:bakemart/core/shared/models/storage_model.dart';
 import 'package:bakemart/core/shared/widgets/branch_pager/branch_pager.dart';
+import 'package:bakemart/core/shared/widgets/transparent_button/transparent_button.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -13,7 +17,7 @@ import '../../../../../../../core/utils/extensions/context_extensions.dart';
 import '../../../logic/bakery_tab_cubit/bakery_tab_cubit.dart';
 import '../logic/storage_cubit/storage_cubit.dart';
 import '../logic/unit_cubit/unit_cubit.dart';
-import 'widgets/storage_item_card.dart';
+import '../../../../../../../core/shared/widgets/storage_item_card/storage_item_card.dart';
 
 class StorageTabScreen extends StatelessWidget {
   const StorageTabScreen({super.key});
@@ -32,7 +36,57 @@ class StorageTabScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final StorageModel dummy = StorageModel(
+      branchId: "",
+      items: [
+        StorageItemModel(
+          id: '',
+          cardNumber: 0,
+          nameEn: "Flour",
+          nameAr: "دقيق",
+          quantity: [
+            PackingModel(
+              biggerUnit: "carton",
+              smallerUnit: "pack",
+              smallPerBig: 6,
+              weight: 600,
+              quantity: 2,
+            ),
+            PackingModel(
+              biggerUnit: "pack",
+              smallerUnit: "sachet",
+              smallPerBig: 20,
+              weight: 100,
+              quantity: 12,
+            ),
+            PackingModel(
+              biggerUnit: "pack",
+              smallerUnit: "sachet",
+              smallPerBig: 20,
+              weight: 100,
+              quantity: 12,
+            ),
+          ],
+          packings: [
+            PackingModel(
+              biggerUnit: "carton",
+              smallerUnit: "pack",
+              smallPerBig: 6,
+              weight: 600,
+            ),
+            PackingModel(
+              biggerUnit: "pack",
+              smallerUnit: "sachet",
+              smallPerBig: 20,
+              weight: 100,
+            ),
+          ],
+        ),
+      ],
+    );
     final double screenHeight = MediaQuery.of(context).size.height;
+    final double screenWidth = MediaQuery.of(context).size.width;
+    final double cardHeight = ((screenWidth - 30 - 10) / 2) / 0.8;
     final List<String> units = [
       "storageGram".tr(),
       "storageKilogram".tr(),
@@ -57,18 +111,18 @@ class StorageTabScreen extends StatelessWidget {
               elevation: 0,
               scrolledUnderElevation: 0,
               surfaceTintColor: Colors.transparent,
-              shape: RoundedRectangleBorder(
+              shape: const RoundedRectangleBorder(
                 borderRadius: BorderRadius.only(
                   bottomLeft: Radius.circular(50),
                   bottomRight: Radius.circular(50),
                 ),
               ),
               bottom: PreferredSize(
-                preferredSize: Size.fromHeight(20),
+                preferredSize: const Size.fromHeight(20),
                 child: Container(
-                  height: 70,
-                  width: .infinity,
-                  padding: .only(bottom: 10),
+                  height: 75,
+                  width: double.infinity,
+                  padding: const EdgeInsets.only(bottom: 10),
                   decoration: BoxDecoration(
                     border: Border(
                       bottom: BorderSide(
@@ -78,7 +132,7 @@ class StorageTabScreen extends StatelessWidget {
                         width: 5,
                       ),
                     ),
-                    borderRadius: .only(
+                    borderRadius: const BorderRadius.only(
                       bottomLeft: Radius.circular(50),
                       bottomRight: Radius.circular(50),
                     ),
@@ -95,16 +149,16 @@ class StorageTabScreen extends StatelessWidget {
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(15),
                           color: context.isDark
-                              ? ThemingColors.black
-                              : ThemingColors.white,
-                          border: .all(
-                            width: 0.4,
+                              ? ThemingColors.darkGrey
+                              : ThemingColors.lightGrey,
+                          border: Border.all(
+                            width: 0.3,
                             color: ThemingColors.primaryColor,
                           ),
                         ),
                         child: SizedBox(
-                          height: 55,
-                          width: 75,
+                          height: 60,
+                          width: context.locale.languageCode == "ar" ? 65 : 75,
                           child: WheelPicker(
                             looping: false,
                             controller: WheelPickerController(
@@ -129,8 +183,9 @@ class StorageTabScreen extends StatelessWidget {
                               child: Text(
                                 units[index],
                                 style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: .bold,
+                                  fontSize: context.locale.languageCode == "ar"
+                                      ? 12
+                                      : 11,
                                 ),
                               ),
                             ),
@@ -147,6 +202,66 @@ class StorageTabScreen extends StatelessWidget {
                 ),
               ),
             ),
+            floatingActionButtonLocation: context.locale.languageCode == "ar"
+                ? FloatingActionButtonLocation.startFloat
+                : FloatingActionButtonLocation.endFloat,
+            floatingActionButton: BlocBuilder<StorageCubit, StorageState>(
+              builder: (context, state) {
+                if (state is! StorageSucces) return const SizedBox.shrink();
+                final storageCubit = context.read<StorageCubit>();
+                return Padding(
+                  padding: EdgeInsets.only(
+                    bottom:
+                    kBottomNavigationBarHeight +
+                        MediaQuery.of(context).padding.bottom +
+                        55,
+                    left: 30,
+                    right: 30,
+                  ),
+                  child: UnconstrainedBox(
+                    child: TransparentButton(
+                      onTap: storageCubit.toggleAll,
+                      buttonWidget: Row(
+                        textDirection: context.locale.languageCode == "ar"
+                            ? .rtl
+                            : .ltr,
+                        children: [
+                          Icon(
+                            storageCubit.anyExpanded
+                                ? Icons.keyboard_arrow_up
+                                : Icons.keyboard_arrow_down,
+                            color: ThemingColors.primaryColor,
+                            fontWeight: FontWeight.bold,
+                            size: 20,
+                          ),
+                          const SizedBox(width: 5),
+                          SizedBox(
+                            width: 65,
+                            child: Text(
+                              storageCubit.anyExpanded
+                                  ? "shrinkAll".tr()
+                                  : "expandAll".tr(),
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: context.locale.languageCode == "ar"
+                                    ? 13
+                                    : 12,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      horizontalPadding: 10,
+                      verticalPadding: 5,
+                      buttonHorizontalPading: 0,
+                      sigmaX: 10,
+                      sigmaY: 10,
+                    ),
+                  ),
+                );
+              },
+            ),
             body: Container(
               height: screenHeight + 100,
               decoration: BoxDecoration(
@@ -160,6 +275,7 @@ class StorageTabScreen extends StatelessWidget {
                   opacity: context.isDark ? 0.35 : 0.25,
                 ),
               ),
+              clipBehavior: Clip.hardEdge,
               child: BlocBuilder<StorageCubit, StorageState>(
                 builder: (context, storageState) {
                   if (storageState is StorageLoading) {
@@ -181,53 +297,138 @@ class StorageTabScreen extends StatelessWidget {
                       onRefresh: () async {
                         await context.read<BakeryTabCubit>().loadAll();
                       },
-                      child: SingleChildScrollView(
-                        physics: const AlwaysScrollableScrollPhysics(),
-                        padding: .only(
-                          bottom: 130,
-                          top: 210,
-                          left: 15,
-                          right: 15,
-                        ),
-                        child: BranchPager(
-                          branches: storageCubit.branches,
-                          storage: true,
-                          selectedBranchId: storageCubit.storageViewedBranch,
-                          onBranchChanged: storageCubit.storageBranchChanged,
-                          child: GridView.builder(
-                            shrinkWrap: true,
-                            physics: const NeverScrollableScrollPhysics(),
-                            padding: EdgeInsets.zero,
-                            gridDelegate:
-                            SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount: 2,
-                              crossAxisSpacing: 10,
-                              mainAxisSpacing: 20,
-                              childAspectRatio: 0.8,
+                      child: BranchPager(
+                        branches: storageCubit.branches,
+                        storage: true,
+                        expandChild: true,
+                        floatingIndicator: true,
+                        floatingTopOffset: 210,
+                        selectedBranchId: storageCubit.storageViewedBranch,
+                        showIndicator: true,
+                        onBranchChanged: storageCubit.storageBranchChanged,
+                        child: CustomScrollView(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          slivers: [
+                            SliverPadding(
+                              padding: const EdgeInsets.fromLTRB(
+                                15,
+                                275,
+                                15,
+                                160,
+                              ),
+                              sliver: SliverMainAxisGroup(
+                                slivers: [
+                                  for (final group
+                                  in StorageHelper.groups) ...[
+                                    SliverToBoxAdapter(
+                                      child: _GroupHeader(
+                                        title: group.title,
+                                        expanded: storageCubit
+                                            .isGroupExpanded(group.title),
+                                        onTap: () =>
+                                            storageCubit
+                                                .groupExpansionChanged(
+                                              group.title,
+                                              !storageCubit
+                                                  .isGroupExpanded(
+                                                group.title,
+                                              ),
+                                            ),
+                                      ),
+                                    ),
+                                    if (storageCubit.isGroupExpanded(
+                                      group.title,
+                                    ))
+                                      SliverPadding(
+                                        padding: const EdgeInsets.only(
+                                          bottom: 10,
+                                        ),
+                                        sliver: SliverList.separated(
+                                          itemCount: group.items.length,
+                                          separatorBuilder: (_, _) =>
+                                          const SizedBox(height: 10),
+                                          itemBuilder: (context, index) {
+                                            final String itemName =
+                                            group.items[index];
+                                            return SizedBox(
+                                              key: ValueKey(
+                                                '${storageCubit.storageViewedBranch}|$itemName',
+                                              ),
+                                              width: double.infinity,
+                                              height: cardHeight,
+                                              child:
+                                              StorageItemCard.myStorage(
+                                                storage: dummy,
+                                                itemName: itemName,
+                                              ),
+                                            );
+                                          },
+                                        ),
+                                      ),
+                                  ],
+                                ],
+                              ),
                             ),
-                            itemCount: StorageHelper.allItems.length,
-                            itemBuilder: (context, index) {
-                              final itemName = StorageHelper.allItems[index];
-                              return StorageItemCard(
-                                storage: storageState.storage,
-                                itemName: itemName,
-                                itemUnit: unit,
-                                itemUnitFactor: unitFactor,
-                              );
-                            },
-                          ),
+                          ],
                         ),
                       ),
                     );
                   } else if (storageState is StorageFailure) {
-                    return Center(child: Text("Error"));
+                    return const Center(child: Text("Error"));
                   }
-                  return SizedBox.shrink();
+                  return const SizedBox.shrink();
                 },
               ),
             ),
           );
         },
+      ),
+    );
+  }
+}
+
+class _GroupHeader extends StatelessWidget {
+  final String title;
+  final bool expanded;
+  final VoidCallback onTap;
+
+  const _GroupHeader({
+    required this.title,
+    required this.expanded,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      splashColor: Colors.transparent,
+      highlightColor: Colors.transparent,
+      hoverColor: Colors.transparent,
+      child: SizedBox(
+        height: 50,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Row(
+            textDirection: context.locale.languageCode == "ar"
+                ? .rtl
+                : .ltr,
+            children: [
+              Icon(
+                expanded ? Icons.expand_less : Icons.expand_more,
+                color: ThemingColors.primaryColor,
+              ),
+              const SizedBox(width: 16),
+              Text(
+                title.tr(),
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 20,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

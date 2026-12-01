@@ -273,6 +273,7 @@ class ProductViewOnly extends StatelessWidget {
         (context.isDark ? ThemingColors.white : ThemingColors.black).withAlpha(
           (0.3 * 255).toInt(),
         );
+    final Color unitColor = context.isDark ? Colors.amber : Colors.orange;
     Widget headerCell(String text, {String? sub}) => Padding(
       padding: const EdgeInsets.only(bottom: 5),
       child: Padding(
@@ -343,49 +344,10 @@ class ProductViewOnly extends StatelessWidget {
                       headerCell("amount".tr(), sub: "perOnePiece".tr()),
                     ],
                   ),
-                  TableRow(
-                    children: [
-                      Padding(
-                        padding: .symmetric(vertical: 5,horizontal: 10),
-                        child: TextCell(
-                          string:Text(
-                            "flour".tr(),
-                            style: TextStyle(fontSize: 12),
-                          ),
-                        ),
-                      ),
-                      Padding(
-                        padding: .symmetric(vertical: 5,horizontal: 10),
-                        child: Row(
-                          children: [
-                            Flexible(
-                              child: Text(
-                                product.productRecipe.flourType.tr(),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(fontSize: 12),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  _nutritionRow(
-                    "sugar".tr(),
-                    (product.productRecipe.sugar ?? 0) / product.quantityPerBatch,
-                    context.isDark ? Colors.amber : Colors.orange,
-                  ),
-                  _nutritionRow(
-                    "salt".tr(),
-                    (product.productRecipe.salt ?? 0) / product.quantityPerBatch,
-                    context.isDark ? Colors.amber : Colors.orange,
-                  ),
-                  _nutritionRow(
-                    "fat".tr(),
-                    product.fat,
-                    context.isDark ? Colors.amber : Colors.orange,
-                  ),
+                  _nutritionRow("flour".tr(), "", unitColor),
+                  _nutritionRow("sugar".tr(), "", unitColor),
+                  _nutritionRow("salt".tr(), "", unitColor),
+                  _nutritionRow("fat".tr(), "", unitColor),
                 ],
               ),
             ),
@@ -395,23 +357,25 @@ class ProductViewOnly extends StatelessWidget {
     );
   }
 
-  TableRow _nutritionRow(String label, double perPiece, Color unitColor) {
+  TableRow _nutritionRow(String label, String value, Color unitColor) {
     return TableRow(
       children: [
         Padding(
-          padding: .symmetric(vertical: 5,horizontal: 10),
+          padding: .symmetric(vertical: 5, horizontal: 10),
           child: TextCell(
             string: Text(label, style: const TextStyle(fontSize: 12)),
           ),
         ),
         Padding(
-          padding: .symmetric(vertical: 5,horizontal: 10),
+          padding: .symmetric(vertical: 5, horizontal: 10),
           child: TextCell(
             string: Text(
-              perPiece.toStringAsFixed(0),
+              value,
               style: const TextStyle(fontSize: 12, fontWeight: .bold),
             ),
-            subString: Padding(
+            subString: value.isEmpty
+                ? null
+                : Padding(
               padding: .symmetric(horizontal: 3),
               child: Text(
                 "g".tr(),
@@ -422,5 +386,4 @@ class ProductViewOnly extends StatelessWidget {
         ),
       ],
     );
-  }
-}
+  }}

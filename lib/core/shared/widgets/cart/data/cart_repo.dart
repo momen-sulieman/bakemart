@@ -1,5 +1,7 @@
+import 'package:bakemart/core/shared/models/storage_process_model.dart';
 import 'package:bakemart/core/shared/models/user_model.dart';
 import 'package:bakemart/core/utils/enums/users_table_columns.dart';
+import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../network/response_result.dart';
@@ -15,7 +17,30 @@ class CartRepo {
   final SupabaseClient _supabase;
 
   CartRepo({SupabaseClient? supabase})
-      : _supabase = supabase ?? Supabase.instance.client;
+    : _supabase = supabase ?? Supabase.instance.client;
+
+  Cart addStorageItemToCart({
+    required Cart currentCart,
+    required StorageProcessModel storageItem,
+  }) {
+    if (storageItem.data.packings.isEmpty) return currentCart;
+
+    final String key = Cart.storageItemKey(
+      storageItem.ownerId,
+      storageItem.branchId,
+      storageItem.item,
+    );
+    final StorageProcessModel? existing = currentCart.items[key];
+
+    final StorageProcessModel merged = existing == null
+        ? storageItem
+        : existing.copyWith(
+            data: existing.data.copyWith(
+            ),
+          );
+
+    return currentCart.copyWith(items: {...currentCart.items, key: merged});
+  }
 
   Cart addItemToCart({
     required Cart currentCart,
@@ -44,18 +69,33 @@ class CartRepo {
     );
   }
 
-  double calculateDeliveryFee(Cart cart, double userLat, double userLng) {
-    if (cart.bakeries.isEmpty) return 0.0;
+  //Todo review
+  double calculateOrderPrice(Cart cart) {
+    final double productsTotal = cart.products.entries.fold(0.0, (sum, entry) {
+      final qty = cart.quantities[entry.key] ?? 0;
+      return sum + (entry.value.productPrice * qty);
+    });
+    return productsTotal;
+  }
 
-    final List<BakeryModel> unvisitedBakeries = List.from(cart.bakeries.values);
+  double calculateDeliveryFee(Cart cart, double userLat, double userLng) {
+    final List<({double lat, double lng})> unvisited = [
+      ...cart.bakeries.values.map(
+        (bakery) => (lat: bakery.bakeryLat, lng: bakery.bakeryLng),
+      ),
+      ...cart.storagesLocations.where(
+        (location) => location.lat != 0 || location.lng != 0,
+      ),
+    ];
+    if (unvisited.isEmpty) return 0.0;
 
     int furthestIndex = 0;
     double maxDistanceToUser = -1.0;
 
-    for (int i = 0; i < unvisitedBakeries.length; i++) {
+    for (int i = 0; i < unvisited.length; i++) {
       final double dist = distanceBetweenUserAndBakery(
-        unvisitedBakeries[i].bakeryLat,
-        unvisitedBakeries[i].bakeryLng,
+        unvisited[i].lat,
+        unvisited[i].lng,
         userLat,
         userLng,
       );
@@ -65,24 +105,22 @@ class CartRepo {
       }
     }
 
-    final BakeryModel startingBakery = unvisitedBakeries.removeAt(
-      furthestIndex,
-    );
+    final start = unvisited.removeAt(furthestIndex);
 
     double totalDistanceMeters = 0.0;
-    double currentLat = startingBakery.bakeryLat;
-    double currentLng = startingBakery.bakeryLng;
+    double currentLat = start.lat;
+    double currentLng = start.lng;
 
-    while (unvisitedBakeries.isNotEmpty) {
+    while (unvisited.isNotEmpty) {
       int closestIndex = 0;
       double minDistance = double.infinity;
 
-      for (int i = 0; i < unvisitedBakeries.length; i++) {
+      for (int i = 0; i < unvisited.length; i++) {
         final double dist = distanceBetweenUserAndBakery(
           currentLat,
           currentLng,
-          unvisitedBakeries[i].bakeryLat,
-          unvisitedBakeries[i].bakeryLng,
+          unvisited[i].lat,
+          unvisited[i].lng,
         );
         if (dist < minDistance) {
           minDistance = dist;
@@ -92,9 +130,9 @@ class CartRepo {
 
       totalDistanceMeters += minDistance;
 
-      final BakeryModel nextBakery = unvisitedBakeries.removeAt(closestIndex);
-      currentLat = nextBakery.bakeryLat;
-      currentLng = nextBakery.bakeryLng;
+      final next = unvisited.removeAt(closestIndex);
+      currentLat = next.lat;
+      currentLng = next.lng;
     }
 
     totalDistanceMeters += distanceBetweenUserAndBakery(
@@ -104,25 +142,21 @@ class CartRepo {
       userLng,
     );
 
-    double rawFee = 10.0 + (totalDistanceMeters * 0.005);
+    final double rawFee = 10.0 + (totalDistanceMeters * 0.005);
 
     return rawFee.roundToDouble();
   }
 
-  double calculateOrderPrice(Cart cart) {
-    return cart.products.entries.fold(0.0, (sum, entry) {
-      final qty = cart.quantities[entry.key] ?? 0;
-      return sum + (entry.value.productPrice * qty);
-    });
-  }
 
-  OrderModel cartToOrder(Cart cart) {
+  OrderModel cartToOrder(Cart cart, {bool? customer}) {
+    final List<StorageProcessModel> storageItems = cart.items.values.toList();
     final List<ProductModel> orderedProducts = cart.products.values.toList();
     final List<int> orderedQuantities = cart.products.keys
         .map((key) => cart.quantities[key] ?? 0)
         .toList();
 
     return OrderModel(
+      customer: customer ?? true,
       received: List<bool>.filled(cart.bakeries.length, false),
       date: DateTime.now(),
       customerName: '',
@@ -130,6 +164,7 @@ class CartRepo {
       bakeries: cart.bakeries.values.toList(),
       customerLat: cart.userLat,
       customerLng: cart.userLng,
+      storageItems: storageItems,
       orderedProducts: orderedProducts,
       orderedQuantities: orderedQuantities,
       orderPrice: cart.orderPrice,
@@ -138,6 +173,8 @@ class CartRepo {
       street: cart.street,
       building: cart.building,
       apartment: cart.apartment,
+      receivedProducts: [],
+      receivedQuantities: [],
     );
   }
 
@@ -161,7 +198,8 @@ class CartRepo {
           .single();
       final orderModel = OrderModel.fromJson(orderWithOrderId);
       return SuccessResponse(orderModel);
-    } catch (error) {
+    } catch (error, stackTrace) {
+      debugPrint('makeOrder failed: $error\n$stackTrace');
       return FailureResponse(error.toString());
     }
   }

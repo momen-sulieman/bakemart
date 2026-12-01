@@ -7,11 +7,16 @@ import '../../../theming/theming_colors.dart';
 class CustomTextFormField extends StatelessWidget {
   final String title, validationText;
   final String? hint;
-  final double? labelSize;
+  final double? textFontSize, floatingLabelSize, lableFontSize, hintFontSize;
   final IconData? prefixIcon;
   final Widget? suffixIcon;
   final EdgeInsetsGeometry? contentPadding;
-  final bool obscurity,
+  final bool english,
+      labelInvisible,
+      obscurity,
+      centered,
+      centeredLabel,
+      cenetredFloating,
       isDense,
       validate,
       emailValidation,
@@ -34,9 +39,17 @@ class CustomTextFormField extends StatelessWidget {
     this.title, {
     required this.controller,
     this.hint,
-    this.labelSize = 13,
+    this.centered = false,
+    this.centeredLabel = false,
+    this.cenetredFloating = false,
+    this.floatingLabelSize = 13,
+    this.lableFontSize = 13,
+    this.hintFontSize = 13,
+    this.textFontSize = 13,
     this.prefixIcon,
     this.suffixIcon,
+    this.english = true,
+    this.labelInvisible = false,
     this.validate = false,
     this.auth = false,
     this.emailValidation = false,
@@ -93,140 +106,173 @@ class CustomTextFormField extends StatelessWidget {
       leadingPrefix = Icon(prefixIcon, size: 18, color: iconColor);
     }
 
-    return TextFormField(
-      onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
-      controller: controller,
-      cursorHeight: 12,
-      autofocus: autofocus,
-      validator: validate
-          ? (value) {
-              if (value == null || value.trim().isEmpty) {
-                return validationText.tr();
-              }
-              if (isPhone) {
-                if (value.length < 8 || value.length > 11) {
-                  return 'phoneValidation'.tr();
+    return Directionality(
+      textDirection: english ? .ltr : .rtl,
+      child: TextFormField(
+        onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
+        controller: controller,
+        cursorHeight: 12,
+        autofocus: autofocus,
+        textAlign: centered ? .center : .start,
+        textDirection: english ? .ltr : .rtl,
+        validator: validate
+            ? (value) {
+                if (value == null || value.trim().isEmpty) {
+                  return validationText.tr();
                 }
-              }
-              if (emailValidation) {
-                final emailRegex = RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$');
-                if (!emailRegex.hasMatch(value)) {
-                  return 'emailValidation'.tr();
+                if (isPhone) {
+                  if (value.length < 8 || value.length > 11) {
+                    return 'phoneValidation'.tr();
+                  }
                 }
-              }
-              if (passwordValidation) {
-                if (value.length < 8) {
-                  return 'passwordValidation'.tr();
+                if (emailValidation) {
+                  final emailRegex = RegExp(
+                    r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$',
+                  );
+                  if (!emailRegex.hasMatch(value)) {
+                    return 'emailValidation'.tr();
+                  }
                 }
-              }
-              if (passwordMatch && otherController != null) {
-                if (value != otherController!.text) {
-                  return 'passwordMissmatch'.tr();
+                if (passwordValidation) {
+                  if (value.length < 8) {
+                    return 'passwordValidation'.tr();
+                  }
                 }
+                if (passwordMatch && otherController != null) {
+                  if (value != otherController!.text) {
+                    return 'passwordMissmatch'.tr();
+                  }
+                }
+                return null;
               }
-              return null;
-            }
-          : null,
-      obscureText: obscurity,
-      cursorColor: context.isDark
-          ? ThemingColors.white.withAlpha((0.6 * 255).toInt())
-          : ThemingColors.black.withAlpha((0.6 * 255).toInt()),
-      textCapitalization: capitalization,
-      keyboardType: isPhone ? TextInputType.phone : keyBoardType,
-      style: const TextStyle(fontSize: 14),
-      decoration: InputDecoration(
-        isDense: isDense,
-        contentPadding: contentPadding,
-        hintText: hint,
-        errorText: errorText,
-        hintStyle: TextStyle(
-          fontSize: 14,
-          color: context.isDark
-              ? auth
-                    ? ThemingColors.white.withAlpha((0.3 * 255).toInt())
-                    : ThemingColors.white.withAlpha((0.3 * 255).toInt())
-              : auth
-              ? Colors.blueGrey.withAlpha((0.5 * 255).toInt())
-              : ThemingColors.black.withAlpha((0.3 * 255).toInt()),
-        ),
-        filled: true,
-        fillColor: context.isDark
-            ? ThemingColors.black.withAlpha((0.6 * 255).toInt())
-            : ThemingColors.white.withAlpha((0.6 * 255).toInt()),
-        labelText: title,
-        labelStyle: TextStyle(
-          fontSize: 14,
-          color: context.isDark
-              ? auth
-                    ? Colors.blueGrey
-                    : ThemingColors.white
-              : auth
-              ? Colors.blueGrey
-              : ThemingColors.black,
-        ),
-        floatingLabelStyle: TextStyle(
-          fontSize: labelSize,
-          color: auth
-              ? Colors.blueGrey
-              : context.isDark
-              ? ThemingColors.white.withAlpha((0.8 * 255).toInt())
-              : ThemingColors.black.withAlpha((0.8 * 255).toInt()),
-        ),
-        prefixIcon: leadingPrefix,
-        suffixIcon: suffixIcon,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(30),
-          borderSide: BorderSide(
+            : null,
+        obscureText: obscurity,
+        cursorColor: context.isDark
+            ? ThemingColors.white.withAlpha((0.6 * 255).toInt())
+            : ThemingColors.black.withAlpha((0.6 * 255).toInt()),
+        textCapitalization: capitalization,
+        keyboardType: isPhone ? TextInputType.phone : keyBoardType,
+        style: TextStyle(fontSize: textFontSize),
+        decoration: InputDecoration(
+          isDense: isDense,
+          contentPadding: contentPadding,
+          hintText: hint,
+          errorText: errorText,
+          floatingLabelAlignment: cenetredFloating ? .center : .start,
+          hintStyle: TextStyle(
+            fontSize: hintFontSize,
             color: context.isDark
                 ? auth
-                      ? Colors.blueGrey.withAlpha((0.3 * 255).toInt())
-                      : ThemingColors.white.withAlpha((0.2 * 255).toInt())
+                      ? ThemingColors.white.withAlpha((0.3 * 255).toInt())
+                      : ThemingColors.white.withAlpha((0.3 * 255).toInt())
                 : auth
-                ? Colors.blueGrey.withAlpha((0.3 * 255).toInt())
-                : ThemingColors.black.withAlpha((0.2 * 255).toInt()),
-            width: 1,
+                ? Colors.blueGrey.withAlpha((0.5 * 255).toInt())
+                : ThemingColors.black.withAlpha((0.3 * 255).toInt()),
           ),
-        ),
-        focusedErrorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(30),
-          borderSide: const BorderSide(color: Colors.redAccent, width: 0.5),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(30),
-          borderSide: BorderSide(
-            color: context.isDark
-                ? auth
-                      ? Colors.blueGrey.withAlpha((0.3 * 255).toInt())
-                      : ThemingColors.white.withAlpha((0.2 * 255).toInt())
-                : auth
-                ? Colors.blueGrey.withAlpha((0.3 * 255).toInt())
-                : ThemingColors.black.withAlpha((0.2 * 255).toInt()),
-            width: 1,
-          ),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(30),
-          borderSide: BorderSide(
-            color: context.isDark
-                ? auth
+          filled: true,
+          fillColor: context.isDark
+              ? ThemingColors.black.withAlpha((0.6 * 255).toInt())
+              : ThemingColors.white.withAlpha((0.6 * 255).toInt()),
+          label: centeredLabel
+              ?
+          Center(
+                  child: Text(
+                    title,
+                    style: TextStyle(
+                      fontSize: lableFontSize,
+                      color: labelInvisible
+                          ? Colors.transparent
+                          : context.isDark
+                          ? auth
+                                ? Colors.blueGrey
+                                : ThemingColors.white
+                          : auth
+                          ? Colors.blueGrey
+                          : ThemingColors.black,
+                    ),
+                  ),
+                )
+              : null
+          ,
+          labelText: centeredLabel ? null : title,
+          labelStyle: centeredLabel
+              ? null
+              : TextStyle(
+                  fontSize: lableFontSize,
+                  color: labelInvisible
+                      ? Colors.transparent
+                      : context.isDark
+                      ? auth
+                            ? Colors.blueGrey
+                            : ThemingColors.white
+                      : auth
                       ? Colors.blueGrey
-                      : ThemingColors.white.withAlpha((0.8 * 255).toInt())
-                : auth
+                      : ThemingColors.black,
+                ),
+          floatingLabelStyle: TextStyle(
+            fontSize: floatingLabelSize,
+            color: auth
                 ? Colors.blueGrey
+                : context.isDark
+                ? ThemingColors.white.withAlpha((0.8 * 255).toInt())
                 : ThemingColors.black.withAlpha((0.8 * 255).toInt()),
-            width: 1,
           ),
-        ),
-        errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(30),
-          borderSide: BorderSide(
-            color: Colors.redAccent.withAlpha((0.2 * 255).toInt()),
-            width: 1,
+          prefixIcon: leadingPrefix,
+          suffixIcon: suffixIcon,
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(30),
+            borderSide: BorderSide(
+              color: context.isDark
+                  ? auth
+                        ? Colors.blueGrey.withAlpha((0.3 * 255).toInt())
+                        : ThemingColors.white.withAlpha((0.2 * 255).toInt())
+                  : auth
+                  ? Colors.blueGrey.withAlpha((0.3 * 255).toInt())
+                  : ThemingColors.black.withAlpha((0.2 * 255).toInt()),
+              width: 1,
+            ),
           ),
+          focusedErrorBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(30),
+            borderSide: const BorderSide(color: Colors.redAccent, width: 0.5),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(30),
+            borderSide: BorderSide(
+              color: context.isDark
+                  ? auth
+                        ? Colors.blueGrey.withAlpha((0.4 * 255).toInt())
+                        : ThemingColors.white.withAlpha((0.2 * 255).toInt())
+                  : auth
+                  ? Colors.blueGrey.withAlpha((0.4 * 255).toInt())
+                  : ThemingColors.black.withAlpha((0.2 * 255).toInt()),
+              width: 1,
+            ),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(30),
+            borderSide: BorderSide(
+              color: context.isDark
+                  ? auth
+                        ? Colors.blueGrey
+                        : ThemingColors.white.withAlpha((0.8 * 255).toInt())
+                  : auth
+                  ? Colors.blueGrey
+                  : ThemingColors.black.withAlpha((0.8 * 255).toInt()),
+              width: 1,
+            ),
+          ),
+          errorBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(30),
+            borderSide: BorderSide(
+              color: Colors.redAccent.withAlpha((0.2 * 255).toInt()),
+              width: 1,
+            ),
+          ),
+          errorStyle: const TextStyle(color: Colors.redAccent),
         ),
-        errorStyle: const TextStyle(color: Colors.redAccent),
+        onChanged: onChanged,
       ),
-      onChanged: onChanged,
     );
   }
 }

@@ -71,6 +71,8 @@ OrderModel fakeOrder({
     orderPrice: 0,
     deliveryFee: 0,
     orderStatus: OrderStatuses.pending,
+    receivedProducts: [],
+    receivedQuantities: [],
   );
 }
 
@@ -94,7 +96,8 @@ PayrollModel fakePayroll({
     chef: chef,
     coChef: coChef,
     bagger: bagger,
-    supervisor: supervisor, branchId: '',
+    supervisor: supervisor,
+    branchId: '',
   );
 }
 
@@ -110,7 +113,8 @@ StaffModel fakeStaff({
   return StaffModel(
     workerName: workerName,
     workerId: workerId,
-    bakeryId: bakeryId, branchId: '',
+    bakeryId: bakeryId,
+    branchId: '',
   );
 }
 
@@ -132,7 +136,8 @@ ShiftModel fakeShift({
     role: role,
     numberOfBatches: numberOfBatches,
     date: date,
-    rate: rate, branchId: '',
+    rate: rate,
+    branchId: '',
   );
 }
 
@@ -159,7 +164,7 @@ WasteModel fakeWaste({
 FinanceModel fakeFinance({
   String bakeryId = 'b1',
   DateTime? date,
-  List<ExpensesModel> sideExpenses = const[],
+  List<ExpensesModel> sideExpenses = const [],
   List<WasteModel> wastes = const [],
   double payrollExpenses = 0,
   double profit = 0,
@@ -170,6 +175,7 @@ FinanceModel fakeFinance({
     expenses: sideExpenses,
     wastes: wastes,
     payrollExpenses: payrollExpenses,
-    profit: profit, branchId: '',
+    profit: profit,
+    branchId: '',
   );
 }

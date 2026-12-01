@@ -1,0 +1,82 @@
+import 'package:bakemart/core/theming/theming_colors.dart';
+import 'package:bakemart/features/administration/logic/administration_cubit/administration_cubit.dart';
+import 'package:bakemart/features/administration/ui/widgets/item_card.dart';
+import 'package:bakemart/features/administration/ui/widgets/updated_items_indicator.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:loading_animation_widget/loading_animation_widget.dart';
+import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
+
+import '../../../../../core/utils/constants/constant_images.dart';
+import '../../../../../core/utils/extensions/context_extensions.dart';
+
+class GoodsTab extends StatelessWidget {
+  const GoodsTab({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final double screenHeight = MediaQuery.of(context).size.height;
+    final cubit = context.read<AdministrationCubit>();
+    return Scaffold(
+      extendBodyBehindAppBar: true,
+      extendBody: true,
+      body: Container(
+        height: screenHeight + 100,
+        decoration: BoxDecoration(
+          image: DecorationImage(
+            image: AssetImage(
+              context.isDark
+                  ? ConstantImages.darkBackground
+                  : ConstantImages.lightBackground,
+            ),
+            fit: BoxFit.cover,
+            opacity: context.isDark ? 0.35 : 0.25,
+          ),
+        ),
+        clipBehavior: Clip.hardEdge,
+        child: BlocBuilder<AdministrationCubit, AdministrationState>(
+          buildWhen: (previous, current) => current is! AdministrationInitial,
+          builder: (context, state) {
+            if (state is AdministrationLoading) {
+              return Center(
+                child: LoadingAnimationWidget.staggeredDotsWave(
+                  color: ThemingColors.primaryColor,
+                  size: 25,
+                ),
+              );
+            }
+            if (state is AdministrationFailure) {
+              return Center(child: Text(state.error));
+            }
+            return Stack(
+              children: [
+                ScrollablePositionedList.builder(
+                  itemScrollController: cubit.itemScrollController,
+                  padding: const EdgeInsets.only(top: 220, bottom: 230),
+                  physics: const BouncingScrollPhysics(),
+                  itemCount: cubit.editableAllItems.length,
+                  itemBuilder: (_, index) {
+                    final item = cubit.editableAllItems[index];
+                    return ItemCard(
+                      key: ValueKey(item.id),
+                      item: item,
+                      englishController: cubit.nameControllerFor(
+                        item,
+                        english: true,
+                      ),
+                      arabicController: cubit.nameControllerFor(
+                        item,
+                        english: false,
+                      ),
+                    );
+                  },
+                ),
+                const UpdatedItemsIndicator(topOffset: 200),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+}

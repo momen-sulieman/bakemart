@@ -8,6 +8,7 @@ import 'package:bakemart/core/shared/widgets/faded_screen/faded_screen.dart';
 import 'package:bakemart/core/shared/widgets/glass_card/glass_card.dart';
 import 'package:bakemart/core/shared/widgets/transparent_button/transparent_button.dart';
 import 'package:bakemart/core/theming/theming_colors.dart';
+import 'package:bakemart/core/utils/enums/user_statuses.dart';
 import 'package:bakemart/core/utils/extensions/context_extensions.dart';
 import 'package:bakemart/features/home/tabs/work_tab/tabs/delivery_tab/ui/widgets/accepted_orders_list_tile.dart';
 import 'package:bakemart/features/home/tabs/work_tab/tabs/delivery_tab/ui/widgets/orders_list_tile.dart';
@@ -80,7 +81,7 @@ class DeliveryTabScreen extends StatelessWidget {
       return;
     }
 
-    if (cubit.user.pending) {
+    if (cubit.user.status==UserStatuses.verificationPending) {
       _showPendingDialog(context);
       return;
     }
@@ -396,7 +397,7 @@ class DeliveryTabScreen extends StatelessWidget {
                               child: Row(
                                 children: [
                                   Text(
-                                    cubit.user.pending
+                                    cubit.user.status==UserStatuses.verificationPending
                                         ? "pending".tr()
                                         : cubit.user.verified
                                         ? "verified".tr()
@@ -418,13 +419,13 @@ class DeliveryTabScreen extends StatelessWidget {
                                   ),
                                   SizedBox(width: 10),
                                   Icon(
-                                    cubit.user.pending
+                                    cubit.user.status==UserStatuses.verificationPending
                                         ? Icons.hourglass_top
                                         : cubit.user.verified
                                         ? Icons.verified
                                         : Icons.verified,
                                     size: 15,
-                                    color: cubit.user.pending
+                                    color: cubit.user.status==UserStatuses.verificationPending
                                         ? context.isDark
                                               ? Colors.blueGrey
                                               : Colors.grey

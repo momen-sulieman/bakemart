@@ -9,7 +9,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:loading_animation_widget/loading_animation_widget.dart';
 
-import '../../../../../../../../core/shared/models/recipe_model.dart';
 import '../../../../../../../../core/shared/widgets/date_period_filter/date_period_filter.dart';
 import '../../../../../../../../core/shared/widgets/glass_card/glass_card.dart';
 import '../../../../../../../../core/shared/widgets/table_cells/text_cell.dart';
@@ -338,14 +337,6 @@ class SalesStatusTile extends StatelessWidget {
                                 productName: "Unknown Product",
                                 productWeight: 0,
                                 productPrice: record.productPrice,
-                                productRecipe: RecipeModel(
-                                  bakeryId: record.bakeryId,
-                                  yeast: 0,
-                                  salt: 0,
-                                  sugar: 0,
-                                  flourType: "",
-                                ),
-                                quantityPerBatch: 0,
                                 yesterdayProduced: 0,
                                 yesterdaySold: 0,
                                 totalProduced: 0,

@@ -17,6 +17,7 @@ import '../../../../../../core/shared/cubits/location_cubit/location_state.dart'
 import '../../../../../../core/shared/models/bakery_model.dart';
 import '../../../../../../core/shared/models/payroll_model.dart';
 import '../../../../../../core/shared/models/product_model.dart';
+import '../../../../../../core/shared/models/storage_item_model.dart';
 import '../../../../../../core/shared/models/storage_model.dart';
 import '../../../../../../core/shared/widgets/dialogs/add_product_dialog/ui/add_product_dialog.dart';
 import '../../../../../../core/shared/widgets/glass_card/glass_card.dart';
@@ -27,7 +28,6 @@ import '../../../../../../core/shared/widgets/supabase_image/ui/supabase_image.d
 import '../../../../../../core/shared/widgets/table_cells/text_cell.dart';
 import '../../../../../../core/utils/enums/buckts.dart';
 import '../../../../../../core/utils/enums/payrolls_table_columns.dart';
-import '../../../../../../core/utils/enums/storage_items.dart';
 import '../../../../../../core/utils/extensions/context_extensions.dart';
 import '../../../../../../core/utils/extensions/string_extension.dart';
 
@@ -839,7 +839,6 @@ class CreationScreen extends StatelessWidget {
                                         AddProductDialog(
                                           bakeryId: "",
                                           branchIds: const [""],
-                                          initialFlourIndex: 1,
                                           onSave: (products, image) =>
                                               cubit.addProduct(
                                                 products.first,
@@ -1254,13 +1253,19 @@ class CreationScreen extends StatelessWidget {
                                     field.$2.text.toEnglishDigits(),
                                   );
                                 }
-
-                                int? storageValueFor(String label) {
+                                //Todo resolve id and name
+                                StorageItemModel? storageItemValueFor(String label) {
                                   final field = cubit.storageFields.firstWhere(
-                                    (f) => f.$1 == label,
+                                        (f) => f.$1 == label,
                                   );
-                                  return int.tryParse(
+                                  final parsedQty = int.tryParse(
                                     field.$2.text.toEnglishDigits(),
+                                  );
+
+                                  if (parsedQty == null) return null;
+
+                                  return StorageItemModel(
+                                    id: '', nameEn: '', nameAr: '',
                                   );
                                 }
 
@@ -1281,98 +1286,7 @@ class CreationScreen extends StatelessWidget {
                                   bagger: valueFor(PayrollsTableColumns.bagger),
                                 );
 
-                                final StorageModel storage = StorageModel(
-                                  bakeryId: "",
-                                  branchId: "",
-                                  fineWheat: storageValueFor(
-                                    StorageItems.fineWheat,
-                                  ),
-                                  wholeWheat: storageValueFor(
-                                    StorageItems.wholeWheat,
-                                  ),
-                                  corn: storageValueFor(StorageItems.corn),
-                                  oats: storageValueFor(StorageItems.oats),
-                                  barley: storageValueFor(StorageItems.barley),
-                                  semolina: storageValueFor(
-                                    StorageItems.semolina,
-                                  ),
-                                  phyllo: storageValueFor(StorageItems.phyllo),
-                                  yeast: storageValueFor(StorageItems.yeast),
-                                  salt: storageValueFor(StorageItems.salt),
-                                  sugar: storageValueFor(StorageItems.sugar),
-                                  eggs: storageValueFor(StorageItems.eggs),
-                                  ghee: storageValueFor(StorageItems.ghee),
-                                  oil: storageValueFor(StorageItems.oil),
-                                  butter: storageValueFor(StorageItems.butter),
-                                  sesame: storageValueFor(StorageItems.sesame),
-                                  blackSeeds: storageValueFor(
-                                    StorageItems.blackSeeds,
-                                  ),
-                                  fennel: storageValueFor(StorageItems.fennel),
-                                  anise: storageValueFor(StorageItems.anise),
-                                  mahlab: storageValueFor(StorageItems.mahlab),
-                                  cinnamon: storageValueFor(
-                                    StorageItems.cinnamon,
-                                  ),
-                                  bakingPowder: storageValueFor(
-                                    StorageItems.bakingPowder,
-                                  ),
-                                  bakingSoda: storageValueFor(
-                                    StorageItems.bakingSoda,
-                                  ),
-                                  chocolate: storageValueFor(
-                                    StorageItems.chocolate,
-                                  ),
-                                  conditioner: storageValueFor(
-                                    StorageItems.conditioner,
-                                  ),
-                                  vanilla: storageValueFor(
-                                    StorageItems.vanilla,
-                                  ),
-                                  milk: storageValueFor(StorageItems.milk),
-                                  milkPowder: storageValueFor(
-                                    StorageItems.milkPowder,
-                                  ),
-                                  whippingCream: storageValueFor(
-                                    StorageItems.whippingCream,
-                                  ),
-                                  condensedMilk: storageValueFor(
-                                    StorageItems.condensedMilk,
-                                  ),
-                                  datePaste: storageValueFor(
-                                    StorageItems.datePaste,
-                                  ),
-                                  malban: storageValueFor(StorageItems.malban),
-                                  whiteCheese: storageValueFor(
-                                    StorageItems.whiteCheese,
-                                  ),
-                                  roumyCheese: storageValueFor(
-                                    StorageItems.roumyCheese,
-                                  ),
-                                  istanbouliCheese: storageValueFor(
-                                    StorageItems.istanbouliCheese,
-                                  ),
-                                  mozzarella: storageValueFor(
-                                    StorageItems.mozzarella,
-                                  ),
-                                  olives: storageValueFor(StorageItems.olives),
-                                  peanut: storageValueFor(StorageItems.peanut),
-                                  cashew: storageValueFor(StorageItems.cashew),
-                                  almond: storageValueFor(StorageItems.almond),
-                                  pistachio: storageValueFor(
-                                    StorageItems.pistachio,
-                                  ),
-                                  custard: storageValueFor(
-                                    StorageItems.custard,
-                                  ),
-                                  cocoa: storageValueFor(StorageItems.cocoa),
-                                  coconutPowder: storageValueFor(
-                                    StorageItems.coconutPowder,
-                                  ),
-                                  blackMolasses: storageValueFor(
-                                    StorageItems.blackMolasses,
-                                  ),
-                                );
+                                final StorageModel storage = StorageModel(branchId: '');
 
                                 final List<ProductModel> products =
                                     cubit.editableProducts;

@@ -9,6 +9,8 @@ import 'package:bakemart/core/shared/models/user_model.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../../../../../core/shared/models/bakery_model.dart';
+import '../../../../../../../../core/shared/models/packing_model.dart';
+import '../../../../../../../../core/shared/models/storage_item_model.dart';
 import '../../data/worker_repo.dart';
 
 part 'worker_state.dart';
@@ -23,7 +25,7 @@ class WorkerCubit extends Cubit<WorkerState> {
   UserModel? user;
   BakeryModel? bakery;
   PayrollModel? payroll;
-  StorageModel? storage;
+  StorageModel storage = StorageModel(branchId: "");
   bool payrollMethod = true;
   List<ProductModel>? products;
   List<StaffModel>? staff;
@@ -113,8 +115,9 @@ class WorkerCubit extends Cubit<WorkerState> {
           payrollMethod = payroll!.payrollMethod;
         }
       }
-      if (storageResponse is SuccessResponse<StorageModel?>) {
+      if (storageResponse is SuccessResponse<StorageModel>) {
         storage = storageResponse.data;
+        storage = StorageModel(branchId: "", items: []);
       }
       if (productsResponse is SuccessResponse<List<ProductModel>?>) {
         products = productsResponse.data;
@@ -200,6 +203,13 @@ class WorkerCubit extends Cubit<WorkerState> {
           finance: finance,
         ),
       );
+    }
+  }
+
+  Future<void> updateStorage(String bakeryId, String branchId) async {
+    final storageResponse = await _repo.fetchStorage(bakeryId, branchId);
+    if (storageResponse is SuccessResponse<StorageModel>) {
+      storage = storageResponse.data;
     }
   }
 }

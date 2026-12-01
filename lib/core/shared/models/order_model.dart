@@ -3,12 +3,14 @@ import 'package:flutter/foundation.dart';
 
 import '../../shared/models/bakery_model.dart';
 import '../../shared/models/product_model.dart';
+import '../../shared/models/storage_process_model.dart';
 import '../../utils/enums/orders_table_columns.dart';
 
 class OrderModel {
   final String? orderId;
   final String customerId;
   final String customerName;
+  final bool customer;
   final List<BakeryModel> bakeries;
   final String? deliveryManId;
   final String? deliveryManName;
@@ -16,9 +18,10 @@ class OrderModel {
   final double customerLng;
   final List<ProductModel> orderedProducts;
   final List<int> orderedQuantities;
-  final List<ProductModel>? receivedProducts;
-  final List<int>? receivedQuantities;
+  final List<ProductModel> receivedProducts;
+  final List<int> receivedQuantities;
   final List<bool> received;
+  final List<StorageProcessModel> storageItems;
   final double orderPrice;
   final double deliveryFee;
   final String orderStatus;
@@ -31,6 +34,7 @@ class OrderModel {
     this.orderId,
     required this.customerId,
     required this.customerName,
+    this.customer = true,
     required this.bakeries,
     this.deliveryManId,
     this.deliveryManName,
@@ -38,9 +42,10 @@ class OrderModel {
     required this.customerLng,
     required this.orderedProducts,
     required this.orderedQuantities,
-    this.receivedProducts,
-    this.receivedQuantities,
+    required this.receivedProducts,
+    required this.receivedQuantities,
     required this.received,
+    List<StorageProcessModel>? storageItems,
     required this.orderPrice,
     required this.deliveryFee,
     required this.orderStatus,
@@ -48,16 +53,32 @@ class OrderModel {
     this.street,
     this.building,
     this.apartment,
-  });
+  }) : storageItems = storageItems ?? const [];
 
   /// Computed property that dynamically calculates the total bill.
   double get totalBill => orderPrice + deliveryFee;
+
+  /// Computed getter that returns a list of all latitudes and longitudes from storageItems.
+  List<({double lat, double lng})> get storagesLocations {
+    final seen = <String>{};
+    final uniqueLocations = <({double lat, double lng})>[];
+
+    for (final item in storageItems) {
+      final locationKey = '${item.storageLat},${item.storageLng}';
+      if (seen.add(locationKey)) {
+        uniqueLocations.add((lat: item.storageLat, lng: item.storageLng));
+      }
+    }
+
+    return uniqueLocations;
+  }
 
   factory OrderModel.fromJson(Map<String, dynamic> json) {
     return OrderModel(
       orderId: json[OrdersTableColumns.orderId] as String?,
       customerId: json[OrdersTableColumns.customerId] as String? ?? '',
       customerName: json[OrdersTableColumns.customerName] as String? ?? '',
+      customer: json[OrdersTableColumns.customer] as bool? ?? false,
       bakeries:
       (json[OrdersTableColumns.bakeryId] as List?)
           ?.map((e) => BakeryModel.fromJson(e as Map<String, dynamic>))
@@ -77,15 +98,20 @@ class OrderModel {
       orderedQuantities: List<int>.from(
         json[OrdersTableColumns.orderedQuantities] ?? [],
       ),
-      receivedProducts: json[OrdersTableColumns.receivedProducts] != null
-          ? (json[OrdersTableColumns.receivedProducts] as List)
-          .map((e) => ProductModel.fromJson(e as Map<String, dynamic>))
-          .toList()
-          : null,
-      receivedQuantities: json[OrdersTableColumns.receivedQuantities] != null
-          ? List<int>.from(json[OrdersTableColumns.receivedQuantities])
-          : null,
+      receivedProducts:
+      (json[OrdersTableColumns.receivedProducts] as List?)
+          ?.map((e) => ProductModel.fromJson(e as Map<String, dynamic>))
+          .toList() ??
+          [],
+      receivedQuantities: List<int>.from(
+        json[OrdersTableColumns.receivedQuantities] ?? [],
+      ),
       received: List<bool>.from(json[OrdersTableColumns.received] ?? []),
+      storageItems:
+      (json[OrdersTableColumns.storageItems] as List?)
+          ?.map((e) => StorageProcessModel.fromJson(e as Map<String, dynamic>))
+          .toList() ??
+          [],
       orderPrice: (json[OrdersTableColumns.orderPrice] as num? ?? 0.0)
           .toDouble(),
       deliveryFee: (json[OrdersTableColumns.deliveryFee] as num? ?? 0.0)
@@ -109,6 +135,7 @@ class OrderModel {
       if (orderId != null) OrdersTableColumns.orderId: orderId,
       OrdersTableColumns.customerId: customerId,
       OrdersTableColumns.customerName: customerName,
+      OrdersTableColumns.customer: customer,
       OrdersTableColumns.bakeryId: bakeries.map((b) => b.toJson()).toList(),
       if (deliveryManId != null)
         OrdersTableColumns.deliveryManId: deliveryManId,
@@ -120,13 +147,14 @@ class OrderModel {
           .map((p) => p.toJson())
           .toList(),
       OrdersTableColumns.orderedQuantities: orderedQuantities,
-      if (receivedProducts != null)
-        OrdersTableColumns.receivedProducts: receivedProducts!
-            .map((p) => p.toJson())
-            .toList(),
-      if (receivedQuantities != null)
-        OrdersTableColumns.receivedQuantities: receivedQuantities,
+      OrdersTableColumns.receivedProducts: receivedProducts
+          .map((p) => p.toJson())
+          .toList(),
+      OrdersTableColumns.receivedQuantities: receivedQuantities,
       OrdersTableColumns.received: received,
+      OrdersTableColumns.storageItems: storageItems
+          .map((item) => item.toJson())
+          .toList(),
       OrdersTableColumns.orderPrice: orderPrice,
       OrdersTableColumns.deliveryFee: deliveryFee,
       OrdersTableColumns.orderStatus: orderStatus,
@@ -142,6 +170,7 @@ class OrderModel {
     String? orderId,
     String? customerId,
     String? customerName,
+    bool? customer,
     List<BakeryModel>? bakeries,
     String? deliveryManId,
     String? deliveryManName,
@@ -152,6 +181,7 @@ class OrderModel {
     List<ProductModel>? receivedProducts,
     List<int>? receivedQuantities,
     List<bool>? received,
+    List<StorageProcessModel>? storageItems,
     double? orderPrice,
     double? deliveryFee,
     String? orderStatus,
@@ -164,6 +194,7 @@ class OrderModel {
       orderId: orderId ?? this.orderId,
       customerId: customerId ?? this.customerId,
       customerName: customerName ?? this.customerName,
+      customer: customer ?? this.customer,
       bakeries: bakeries ?? this.bakeries,
       deliveryManId: deliveryManId ?? this.deliveryManId,
       deliveryManName: deliveryManName ?? this.deliveryManName,
@@ -174,6 +205,7 @@ class OrderModel {
       receivedProducts: receivedProducts ?? this.receivedProducts,
       receivedQuantities: receivedQuantities ?? this.receivedQuantities,
       received: received ?? this.received,
+      storageItems: storageItems ?? this.storageItems,
       orderPrice: orderPrice ?? this.orderPrice,
       deliveryFee: deliveryFee ?? this.deliveryFee,
       orderStatus: orderStatus ?? this.orderStatus,
@@ -183,6 +215,7 @@ class OrderModel {
       apartment: apartment ?? this.apartment,
     );
   }
+
   @override
   bool operator ==(Object other) {
     if (identical(this, other)) return true;
@@ -191,6 +224,7 @@ class OrderModel {
         other.orderId == orderId &&
         other.customerId == customerId &&
         other.customerName == customerName &&
+        other.customer == customer &&
         listEquals(other.bakeries, bakeries) &&
         other.deliveryManId == deliveryManId &&
         other.deliveryManName == deliveryManName &&
@@ -201,6 +235,7 @@ class OrderModel {
         listEquals(other.receivedProducts, receivedProducts) &&
         listEquals(other.receivedQuantities, receivedQuantities) &&
         listEquals(other.received, received) &&
+        listEquals(other.storageItems, storageItems) &&
         other.orderPrice == orderPrice &&
         other.deliveryFee == deliveryFee &&
         other.orderStatus == orderStatus &&
@@ -215,6 +250,7 @@ class OrderModel {
     orderId,
     customerId,
     customerName,
+    customer,
     Object.hashAll(bakeries),
     deliveryManId,
     deliveryManName,
@@ -222,9 +258,10 @@ class OrderModel {
     customerLng,
     Object.hashAll(orderedProducts),
     Object.hashAll(orderedQuantities),
-    Object.hashAll(receivedProducts ?? []),
-    Object.hashAll(receivedQuantities ?? []),
+    Object.hashAll(receivedProducts),
+    Object.hashAll(receivedQuantities),
     Object.hashAll(received),
+    Object.hashAll(storageItems),
     orderPrice,
     deliveryFee,
     orderStatus,

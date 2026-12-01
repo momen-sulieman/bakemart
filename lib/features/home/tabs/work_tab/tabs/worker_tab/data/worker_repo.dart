@@ -1,6 +1,9 @@
+import 'dart:convert';
+
 import 'package:bakemart/core/network/response_result.dart';
 import 'package:bakemart/core/shared/models/bakery_model.dart';
 import 'package:bakemart/core/shared/models/finance_model.dart';
+import 'package:bakemart/core/shared/models/storage_item_model.dart';
 import 'package:bakemart/core/shared/models/waste_model.dart';
 import 'package:bakemart/core/shared/models/payroll_model.dart';
 import 'package:bakemart/core/shared/models/product_model.dart';
@@ -17,12 +20,13 @@ import 'package:bakemart/core/utils/enums/shifts_table_columns.dart';
 import 'package:bakemart/core/utils/enums/storages_table_columns.dart';
 import 'package:bakemart/core/utils/enums/tables.dart';
 import 'package:bakemart/core/utils/enums/users_table_columns.dart';
+import 'package:bingo/bingo.dart';
 import 'package:collection/collection.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../../../../core/shared/models/order_model.dart';
 import '../../../../../../../core/shared/models/sales_model.dart';
-import '../../../../../../../core/shared/models/storage_helper.dart';
+import '../../../../../../../core/utils/enums/bingo_keys.dart';
 import '../../../../../../../core/utils/enums/finance_table_columns.dart';
 import '../../../../../../../core/utils/enums/orders_table_columns.dart';
 import '../../../../../../../core/utils/enums/staffs_table_columns.dart';
@@ -58,6 +62,51 @@ class WorkerRepo {
           .from(Tables.staffs)
           .delete()
           .eq(StaffsTableColumns.workerId, id);
+      return SuccessResponse(true);
+    } catch (error) {
+      return FailureResponse(error.toString());
+    }
+  }
+  List<ProductModel> fetchSavedRecipes() {
+    final dynamic raw = Bingo.call<dynamic>(BingoKeys.recipes);
+    if (raw is! List) return <ProductModel>[];
+    return raw
+        .map(
+          (e) => e is ProductModel
+          ? e
+          : ProductModel.fromJson(Map<String, dynamic>.from(e as Map)),
+    )
+        .toList();
+  }
+
+  bool _isSameProduct(ProductModel a, ProductModel b) =>
+      a.productId == b.productId &&
+          a.bakeryId == b.bakeryId &&
+          a.branchId == b.branchId;
+
+  String _encodeRecipe(List<StorageItemModel> recipe) =>
+      jsonEncode(recipe.map((e) => e.toJson()).toList());
+
+  ProductModel? fetchSavedRecipe(ProductModel product) =>
+      fetchSavedRecipes().firstWhereOrNull((saved) => _isSameProduct(saved, product));
+
+  Future<ResponseResult<bool>> saveRecipe({
+    required ProductModel product,
+    required List<StorageItemModel> recipe,
+  }) async {
+    try {
+      final List<ProductModel> saved = fetchSavedRecipes();
+      final int index = saved.indexWhere((s) => _isSameProduct(s, product));
+      final ProductModel updated = product.copyWith(productRecipe: recipe);
+      if (index == -1) {
+        saved.add(updated);
+      } else if (_encodeRecipe(saved[index].productRecipe) !=
+          _encodeRecipe(recipe)) {
+        saved[index] = updated;
+      } else {
+        return SuccessResponse(true);
+      }
+      Bingo.mark(BingoKeys.recipes, saved);
       return SuccessResponse(true);
     } catch (error) {
       return FailureResponse(error.toString());
@@ -185,6 +234,25 @@ class WorkerRepo {
         return SuccessResponse(filteredOrders);
       } else {
         return FailureResponse((checkResult as FailureResponse).error);
+      }
+    } catch (error) {
+      return FailureResponse(error.toString());
+    }
+  }
+
+  Future<ResponseResult<List<StorageItemModel>>> fetchAllItems() async {
+    try {
+      final List<Map<String, dynamic>> allItemsResponse = await _supabase
+          .from(Tables.storageItems)
+          .select();
+
+      if (allItemsResponse.isNotEmpty) {
+        final List<StorageItemModel> items = allItemsResponse
+            .map((item) => StorageItemModel.fromJson(item))
+            .toList();
+        return SuccessResponse(items);
+      } else {
+        return FailureResponse("No product found");
       }
     } catch (error) {
       return FailureResponse(error.toString());
@@ -342,7 +410,7 @@ class WorkerRepo {
     }
   }
 
-  Future<ResponseResult<StorageModel?>> fetchStorage(
+  Future<ResponseResult<StorageModel>> fetchStorage(
     String id,
     String branchId,
   ) async {
@@ -506,7 +574,6 @@ class WorkerRepo {
       return FailureResponse(error.toString());
     }
   }
-
 
   Future<ResponseResult<bool>> deleteMealFromDatabase({
     required FinanceModel financeRecord,
@@ -864,11 +931,13 @@ class WorkerRepo {
   Future<ResponseResult<bool>> produce({
     required int batchCounter,
     required int manufacturingWasteCounter,
+    required int treysPerSack,
+    required int productPerTrey,
     required ProductModel product,
     required StorageModel currentStorage,
   }) async {
     try {
-      final int producedQuantity = batchCounter * product.quantityPerBatch;
+      final int producedQuantity = batchCounter * treysPerSack * productPerTrey;
       final int totalNewProduction =
           producedQuantity - manufacturingWasteCounter;
       final int manufacturingWasteUpdated =
@@ -880,23 +949,27 @@ class WorkerRepo {
       await _supabase
           .from(Tables.products)
           .update({
-            ProductsTableColumns.manufacturingWaste: manufacturingWasteUpdated,
-            ProductsTableColumns.available: availableUpdate,
-            ProductsTableColumns.totalProduced: totalProducedUpdated,
-          })
+        ProductsTableColumns.manufacturingWaste: manufacturingWasteUpdated,
+        ProductsTableColumns.available: availableUpdate,
+        ProductsTableColumns.totalProduced: totalProducedUpdated,
+        if (treysPerSack != product.treysPerSack)
+          ProductsTableColumns.treysPerSack: treysPerSack,
+        if (productPerTrey != product.productPerTrey)
+          ProductsTableColumns.productPerTrey: productPerTrey,
+      })
           .eq(ProductsTableColumns.productId, product.productId!)
           .eq(ProductsTableColumns.bakeryId, product.bakeryId)
           .eq(ProductsTableColumns.branchId, product.branchId);
+
+      final String todayStr = DateTime.now().toIso8601String().split('T').first;
+
       final Map<String, dynamic>? existingRecord = await _supabase
           .from(Tables.sales)
           .select()
           .eq(SalesTableColumns.bakeryId, product.bakeryId)
           .eq(SalesTableColumns.branchId, product.branchId)
           .eq(SalesTableColumns.productId, product.productId!)
-          .eq(
-            SalesTableColumns.date,
-            DateTime.now().toIso8601String().split('T').first,
-          )
+          .eq(SalesTableColumns.date, todayStr)
           .maybeSingle();
 
       if (existingRecord != null) {
@@ -910,10 +983,7 @@ class WorkerRepo {
             .eq(SalesTableColumns.bakeryId, product.bakeryId)
             .eq(SalesTableColumns.branchId, product.branchId)
             .eq(SalesTableColumns.productId, product.productId!)
-            .eq(
-              SalesTableColumns.date,
-              DateTime.now().toIso8601String().split('T').first,
-            );
+            .eq(SalesTableColumns.date, todayStr);
       } else {
         await _rolloverYesterdayStats(product: product);
         final SalesModel newSalesRecord = SalesModel(
@@ -929,26 +999,8 @@ class WorkerRepo {
 
         await _supabase.from(Tables.sales).insert(newSalesRecord.toJson());
       }
-      final StorageModel updatedStorage = StorageHelper.deductRecipeFromStorage(
-        currentStorage: currentStorage,
-        recipe: product.productRecipe,
-        numberOfBatches: batchCounter,
-      );
-
-      await _supabase
-          .from(Tables.storages)
-          .upsert(
-            updatedStorage.toJson(),
-            onConflict:
-                '${StoragesTableColumns.bakeryId},${StoragesTableColumns.branchId}',
-          );
 
       if (manufacturingWasteCounter > 0) {
-        final String todayStr = DateTime.now()
-            .toIso8601String()
-            .split('T')
-            .first;
-
         final Map<String, dynamic>? financeResponse = await _supabase
             .from(Tables.finances)
             .select()
@@ -965,7 +1017,7 @@ class WorkerRepo {
           final int existingManufIndex = existingFinanceRecord.wastes
               .indexWhere((w) => w.productId == product.productId);
 
-          List<WasteModel> updatedwastes = List.from(
+          final List<WasteModel> updatedwastes = List.from(
             existingFinanceRecord.wastes,
           );
 
@@ -973,7 +1025,7 @@ class WorkerRepo {
             final WasteModel existingWaste = updatedwastes[existingManufIndex];
             updatedwastes[existingManufIndex] = existingWaste.copyWith(
               manufacturing:
-                  existingWaste.manufacturing + manufacturingWasteCounter,
+              existingWaste.manufacturing + manufacturingWasteCounter,
             );
           } else {
             updatedwastes.add(
@@ -995,9 +1047,9 @@ class WorkerRepo {
           await _supabase
               .from(Tables.finances)
               .update({
-                FinanceTableColumns.wastes: updatedFinanceRecord
-                    .toJson()[FinanceTableColumns.wastes],
-              })
+            FinanceTableColumns.wastes: updatedFinanceRecord
+                .toJson()[FinanceTableColumns.wastes],
+          })
               .eq(FinanceTableColumns.bakeryId, product.bakeryId)
               .eq(FinanceTableColumns.branchId, product.branchId)
               .eq(FinanceTableColumns.date, todayStr);
@@ -1206,15 +1258,12 @@ class WorkerRepo {
       updatedReceived[bakeryIndex] = true;
 
       final List<ProductModel> updatedReceivedProducts =
-          order.receivedProducts != null
-          ? List<ProductModel>.from(order.receivedProducts!)
-          : [];
+          List<ProductModel>.from(order.receivedProducts);
       updatedReceivedProducts.addAll(order.orderedProducts);
 
-      final List<int> updatedReceivedQuantities =
-          order.receivedQuantities != null
-          ? List<int>.from(order.receivedQuantities!)
-          : [];
+      final List<int> updatedReceivedQuantities = List<int>.from(
+        order.receivedQuantities,
+      );
       updatedReceivedQuantities.addAll(order.orderedQuantities);
 
       await _supabase

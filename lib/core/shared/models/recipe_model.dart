@@ -17,6 +17,12 @@ class RecipeModel {
   final int? anise;
   final int? mahlab;
   final int? cinnamon;
+  final int? chia;
+  final int? flax;
+  final int? gardenCress;
+  final int? pumpkinSeeds;
+  final int? turmeric;
+  final int? hummus;
   final int? bakingPowder;
   final int? bakingSoda;
   final int? chocolate;
@@ -32,6 +38,9 @@ class RecipeModel {
   final int? cocoa;
   final int? coconutPowder;
   final int? blackMolasses;
+  final int? jelly;
+  final int? jam;
+  final int? lotus;
   final int? whiteCheese;
   final int? roumyCheese;
   final int? istanbouliCheese;
@@ -41,6 +50,9 @@ class RecipeModel {
   final int? cashew;
   final int? almond;
   final int? pistachio;
+  final int? walnut;
+  final int? hazelnut;
+  final int? raisin;
 
   RecipeModel({
     required this.bakeryId,
@@ -59,6 +71,12 @@ class RecipeModel {
     this.anise,
     this.mahlab,
     this.cinnamon,
+    this.chia,
+    this.flax,
+    this.gardenCress,
+    this.pumpkinSeeds,
+    this.turmeric,
+    this.hummus,
     this.bakingPowder,
     this.bakingSoda,
     this.chocolate,
@@ -74,6 +92,9 @@ class RecipeModel {
     this.cocoa,
     this.coconutPowder,
     this.blackMolasses,
+    this.jelly,
+    this.jam,
+    this.lotus,
     this.whiteCheese,
     this.roumyCheese,
     this.istanbouliCheese,
@@ -83,6 +104,9 @@ class RecipeModel {
     this.cashew,
     this.almond,
     this.pistachio,
+    this.walnut,
+    this.hazelnut,
+    this.raisin,
   });
 
   factory RecipeModel.fromJson(Map<String, dynamic> json) {
@@ -103,6 +127,12 @@ class RecipeModel {
       anise: (json[RecipesTableColumns.anise] as num?)?.toInt(),
       mahlab: (json[RecipesTableColumns.mahlab] as num?)?.toInt(),
       cinnamon: (json[RecipesTableColumns.cinnamon] as num?)?.toInt(),
+      chia: (json[RecipesTableColumns.chia] as num?)?.toInt(),
+      flax: (json[RecipesTableColumns.flax] as num?)?.toInt(),
+      gardenCress: (json[RecipesTableColumns.gardenCress] as num?)?.toInt(),
+      pumpkinSeeds: (json[RecipesTableColumns.pumpkinSeeds] as num?)?.toInt(),
+      turmeric: (json[RecipesTableColumns.turmeric] as num?)?.toInt(),
+      hummus: (json[RecipesTableColumns.hummus] as num?)?.toInt(),
       bakingPowder: (json[RecipesTableColumns.bakingPowder] as num?)?.toInt(),
       bakingSoda: (json[RecipesTableColumns.bakingSoda] as num?)?.toInt(),
       chocolate: (json[RecipesTableColumns.chocolate] as num?)?.toInt(),
@@ -118,6 +148,9 @@ class RecipeModel {
       cocoa: (json[RecipesTableColumns.cocoa] as num?)?.toInt(),
       coconutPowder: (json[RecipesTableColumns.coconutPowder] as num?)?.toInt(),
       blackMolasses: (json[RecipesTableColumns.blackMolasses] as num?)?.toInt(),
+      jelly: (json[RecipesTableColumns.jelly] as num?)?.toInt(),
+      jam: (json[RecipesTableColumns.jam] as num?)?.toInt(),
+      lotus: (json[RecipesTableColumns.lotus] as num?)?.toInt(),
       whiteCheese: (json[RecipesTableColumns.whiteCheese] as num?)?.toInt(),
       roumyCheese: (json[RecipesTableColumns.roumyCheese] as num?)?.toInt(),
       istanbouliCheese: (json[RecipesTableColumns.istanbouliCheese] as num?)
@@ -128,6 +161,9 @@ class RecipeModel {
       cashew: (json[RecipesTableColumns.cashew] as num?)?.toInt(),
       almond: (json[RecipesTableColumns.almond] as num?)?.toInt(),
       pistachio: (json[RecipesTableColumns.pistachio] as num?)?.toInt(),
+      walnut: (json[RecipesTableColumns.walnut] as num?)?.toInt(),
+      hazelnut: (json[RecipesTableColumns.hazelnut] as num?)?.toInt(),
+      raisin: (json[RecipesTableColumns.raisin] as num?)?.toInt(),
     );
   }
 
@@ -150,6 +186,12 @@ class RecipeModel {
       RecipesTableColumns.anise: anise,
       RecipesTableColumns.mahlab: mahlab,
       RecipesTableColumns.cinnamon: cinnamon,
+      RecipesTableColumns.chia: chia,
+      RecipesTableColumns.flax: flax,
+      RecipesTableColumns.gardenCress: gardenCress,
+      RecipesTableColumns.pumpkinSeeds: pumpkinSeeds,
+      RecipesTableColumns.turmeric: turmeric,
+      RecipesTableColumns.hummus: hummus,
       RecipesTableColumns.bakingPowder: bakingPowder,
       RecipesTableColumns.bakingSoda: bakingSoda,
       RecipesTableColumns.chocolate: chocolate,
@@ -165,6 +207,9 @@ class RecipeModel {
       RecipesTableColumns.cocoa: cocoa,
       RecipesTableColumns.coconutPowder: coconutPowder,
       RecipesTableColumns.blackMolasses: blackMolasses,
+      RecipesTableColumns.jelly: jelly,
+      RecipesTableColumns.jam: jam,
+      RecipesTableColumns.lotus: lotus,
       RecipesTableColumns.whiteCheese: whiteCheese,
       RecipesTableColumns.roumyCheese: roumyCheese,
       RecipesTableColumns.istanbouliCheese: istanbouliCheese,
@@ -174,6 +219,9 @@ class RecipeModel {
       RecipesTableColumns.cashew: cashew,
       RecipesTableColumns.almond: almond,
       RecipesTableColumns.pistachio: pistachio,
+      RecipesTableColumns.walnut: walnut,
+      RecipesTableColumns.hazelnut: hazelnut,
+      RecipesTableColumns.raisin: raisin,
     };
   }
 
@@ -194,6 +242,12 @@ class RecipeModel {
     int? anise,
     int? mahlab,
     int? cinnamon,
+    int? chia,
+    int? flax,
+    int? gardenCress,
+    int? pumpkinSeeds,
+    int? turmeric,
+    int? hummus,
     int? bakingPowder,
     int? bakingSoda,
     int? chocolate,
@@ -209,6 +263,9 @@ class RecipeModel {
     int? cocoa,
     int? coconutPowder,
     int? blackMolasses,
+    int? jelly,
+    int? jam,
+    int? lotus,
     int? whiteCheese,
     int? roumyCheese,
     int? istanbouliCheese,
@@ -218,6 +275,9 @@ class RecipeModel {
     int? cashew,
     int? almond,
     int? pistachio,
+    int? walnut,
+    int? hazelnut,
+    int? raisin,
   }) {
     return RecipeModel(
       bakeryId: bakeryId ?? this.bakeryId,
@@ -236,6 +296,12 @@ class RecipeModel {
       anise: anise ?? this.anise,
       mahlab: mahlab ?? this.mahlab,
       cinnamon: cinnamon ?? this.cinnamon,
+      chia: chia ?? this.chia,
+      flax: flax ?? this.flax,
+      gardenCress: gardenCress ?? this.gardenCress,
+      pumpkinSeeds: pumpkinSeeds ?? this.pumpkinSeeds,
+      turmeric: turmeric ?? this.turmeric,
+      hummus: hummus ?? this.hummus,
       bakingPowder: bakingPowder ?? this.bakingPowder,
       bakingSoda: bakingSoda ?? this.bakingSoda,
       chocolate: chocolate ?? this.chocolate,
@@ -251,6 +317,9 @@ class RecipeModel {
       cocoa: cocoa ?? this.cocoa,
       coconutPowder: coconutPowder ?? this.coconutPowder,
       blackMolasses: blackMolasses ?? this.blackMolasses,
+      jelly: jelly ?? this.jelly,
+      jam: jam ?? this.jam,
+      lotus: lotus ?? this.lotus,
       whiteCheese: whiteCheese ?? this.whiteCheese,
       roumyCheese: roumyCheese ?? this.roumyCheese,
       istanbouliCheese: istanbouliCheese ?? this.istanbouliCheese,
@@ -260,6 +329,9 @@ class RecipeModel {
       cashew: cashew ?? this.cashew,
       almond: almond ?? this.almond,
       pistachio: pistachio ?? this.pistachio,
+      walnut: walnut ?? this.walnut,
+      hazelnut: hazelnut ?? this.hazelnut,
+      raisin: raisin ?? this.raisin,
     );
   }
 
@@ -283,6 +355,12 @@ class RecipeModel {
         other.anise == anise &&
         other.mahlab == mahlab &&
         other.cinnamon == cinnamon &&
+        other.chia == chia &&
+        other.flax == flax &&
+        other.gardenCress == gardenCress &&
+        other.pumpkinSeeds == pumpkinSeeds &&
+        other.turmeric == turmeric &&
+        other.hummus == hummus &&
         other.bakingPowder == bakingPowder &&
         other.bakingSoda == bakingSoda &&
         other.chocolate == chocolate &&
@@ -298,6 +376,9 @@ class RecipeModel {
         other.cocoa == cocoa &&
         other.coconutPowder == coconutPowder &&
         other.blackMolasses == blackMolasses &&
+        other.jelly == jelly &&
+        other.jam == jam &&
+        other.lotus == lotus &&
         other.whiteCheese == whiteCheese &&
         other.roumyCheese == roumyCheese &&
         other.istanbouliCheese == istanbouliCheese &&
@@ -306,7 +387,10 @@ class RecipeModel {
         other.peanut == peanut &&
         other.cashew == cashew &&
         other.almond == almond &&
-        other.pistachio == pistachio;
+        other.pistachio == pistachio &&
+        other.walnut == walnut &&
+        other.hazelnut == hazelnut &&
+        other.raisin == raisin;
   }
 
   @override
@@ -328,6 +412,12 @@ class RecipeModel {
       anise,
       mahlab,
       cinnamon,
+      chia,
+      flax,
+      gardenCress,
+      pumpkinSeeds,
+      turmeric,
+      hummus,
       bakingPowder,
       bakingSoda,
       chocolate,
@@ -345,6 +435,9 @@ class RecipeModel {
       cocoa,
       coconutPowder,
       blackMolasses,
+      jelly,
+      jam,
+      lotus,
       whiteCheese,
       roumyCheese,
       istanbouliCheese,
@@ -354,6 +447,9 @@ class RecipeModel {
       cashew,
       almond,
       pistachio,
+      walnut,
+      hazelnut,
+      raisin,
     ]),
   );
 }

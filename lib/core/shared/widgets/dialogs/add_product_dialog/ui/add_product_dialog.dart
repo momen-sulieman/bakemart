@@ -8,12 +8,10 @@ import 'package:bakemart/core/shared/widgets/supabase_image/logic/supabase_image
 import 'package:bakemart/core/shared/widgets/supabase_image/ui/supabase_image.dart';
 import 'package:bakemart/core/shared/widgets/text_form_field/text_form_field.dart';
 import 'package:bakemart/core/theming/theming_colors.dart';
-import 'package:bakemart/core/utils/enums/storage_items.dart';
 import 'package:bakemart/core/utils/extensions/context_extensions.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:wheel_picker/wheel_picker.dart';
 
 import '../logic/add_product_cubit/add_product_cubit.dart';
 
@@ -22,23 +20,11 @@ class AddProductDialog extends StatelessWidget {
     required this.bakeryId,
     required this.branchIds,
     required this.onSave,
-    this.flourTypes = const [
-      StorageItems.wholeWheat,
-      StorageItems.fineWheat,
-      StorageItems.semolina,
-      StorageItems.phyllo,
-      StorageItems.barley,
-      StorageItems.corn,
-      StorageItems.oats,
-    ],
-    this.initialFlourIndex = 1,
     super.key,
   });
 
   final String bakeryId;
   final List<String> branchIds;
-  final List<String> flourTypes;
-  final int initialFlourIndex;
   final void Function(List<ProductModel> products, File? image) onSave;
 
   @override
@@ -47,8 +33,6 @@ class AddProductDialog extends StatelessWidget {
       create: (_) => AddProductCubit(
         bakeryId: bakeryId,
         branchIds: branchIds,
-        flourTypes: flourTypes,
-        initialFlourIndex: initialFlourIndex,
         onSave: onSave,
       ),
       child: Builder(
@@ -128,8 +112,8 @@ class _AddProductDialogView extends StatelessWidget {
                     builder: (imageContext) => Stack(
                       children: [
                         Container(
-                          width: screenWidth * 0.16,
-                          height: screenWidth * 0.16,
+                          width: screenWidth * 0.2,
+                          height: screenWidth * 0.2,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
                             color: context.isDark
@@ -139,8 +123,8 @@ class _AddProductDialogView extends StatelessWidget {
                           child: const ClipOval(child: SupabaseImage()),
                         ),
                         Positioned(
-                          bottom: 0,
-                          right: 0,
+                          bottom: 2,
+                          right: 2,
                           child: InkWell(
                             hoverColor: Colors.transparent,
                             splashColor: Colors.transparent,
@@ -178,6 +162,9 @@ class _AddProductDialogView extends StatelessWidget {
                       child: CustomTextFormField(
                         "productName".tr(),
                         controller: cubit.productNameController,
+                        lableFontSize: context.locale.languageCode == "ar"
+                            ? 13
+                            : 12,
                         onChanged: (_) => cubit.revalidate(),
                       ),
                     ),
@@ -195,37 +182,55 @@ class _AddProductDialogView extends StatelessWidget {
                             child: CustomTextFormField(
                               "price".tr(),
                               keyBoardType: .number,
+                              lableFontSize: context.locale.languageCode == "ar"
+                                  ? 13
+                                  : 12,
                               controller: cubit.productPriceController,
                               onChanged: (_) => cubit.revalidate(),
                             ),
                           ),
                         ),
+                        SizedBox(width: 10,),
                         Container(
                           alignment: context.locale.languageCode == 'en'
                               ? .centerLeft
                               : .centerRight,
-                          width: 40,
+                          width: 100,
                           child: Icon(
                             Icons.sell_outlined,
                             size: 18,
                             color: context.isDark ? Colors.cyan : Colors.teal,
                           ),
                         ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  Directionality(
+                    textDirection: context.locale.languageCode == 'ar'
+                        ? ui.TextDirection.rtl
+                        : ui.TextDirection.ltr,
+                    child: Row(
+                      children: [
                         Expanded(
                           child: SizedBox(
                             height: 35,
                             child: CustomTextFormField(
                               "weight".tr(),
                               keyBoardType: .number,
+                              lableFontSize: context.locale.languageCode == "ar"
+                                  ? 13
+                                  : 12,
                               controller: cubit.productWeightController,
                               onChanged: (_) => cubit.revalidate(),
                             ),
                           ),
                         ),
+                        SizedBox(width: 10,),
                         SizedBox(
-                          width: 40,
+                          width: 100,
                           child: Padding(
-                            padding: .symmetric(horizontal: 5),
+                            padding: const EdgeInsets.symmetric(horizontal: 5),
                             child: Text(
                               "gram".tr(),
                               style: TextStyle(
@@ -242,183 +247,6 @@ class _AddProductDialogView extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 20),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: GlassCard(
-                          margin: const EdgeInsets.only(bottom: 5),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 20,
-                            vertical: 5,
-                          ),
-                          dark: true,
-                          child: Text(
-                            "recipe".tr(),
-                            textDirection: context.locale.languageCode == 'ar'
-                                ? ui.TextDirection.rtl
-                                : ui.TextDirection.ltr,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 5),
-                  GlassCard(
-                    margin: const EdgeInsets.only(bottom: 20),
-                    padding: const EdgeInsets.all(10),
-                    otherRadius: 15,
-                    radius: 15,
-                    child: Text(
-                      "newProductNote".tr(),
-                      style: TextStyle(fontSize: 12),
-                      textDirection: context.locale.languageCode == 'ar'
-                          ? ui.TextDirection.rtl
-                          : ui.TextDirection.ltr,
-                    ),
-                  ),
-                  Directionality(
-                    textDirection: context.locale.languageCode == 'ar'
-                        ? ui.TextDirection.rtl
-                        : ui.TextDirection.ltr,
-                    child: Row(
-                      children: [
-                        Padding(
-                          padding: EdgeInsets.only(
-                            right: context.locale.languageCode == 'ar' ? 0 : 10,
-                            left: context.locale.languageCode == 'ar' ? 10 : 0,
-                          ),
-                          child: Text(
-                            "flourType".tr(),
-                            style: TextStyle(fontSize: 12),
-                          ),
-                        ),
-                        Expanded(
-                          child: Container(
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(10),
-                              color: context.isDark
-                                  ? ThemingColors.black.withAlpha(
-                                      (0.6 * 255).toInt(),
-                                    )
-                                  : ThemingColors.white.withAlpha(
-                                      (0.6 * 255).toInt(),
-                                    ),
-                              border: Border.all(
-                                width: 0.3,
-                                color: context.isDark
-                                    ? ThemingColors.white.withAlpha(
-                                        (0.4 * 255).toInt(),
-                                      )
-                                    : ThemingColors.black.withAlpha(
-                                        (0.5 * 255).toInt(),
-                                      ),
-                              ),
-                            ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(
-                                  Icons.arrow_right,
-                                  size: 25,
-                                  color: ThemingColors.primaryColor,
-                                ),
-                                SizedBox(
-                                  height: 70,
-                                  width: 130,
-                                  child: WheelPicker(
-                                    controller: WheelPickerController(
-                                      itemCount: cubit.flourTypes.length,
-                                      initialIndex: cubit.initialFlourIndex,
-                                    ),
-                                    looping: false,
-                                    style: const WheelPickerStyle(
-                                      itemExtent: 22,
-                                      surroundingOpacity: 0.4,
-                                      diameterRatio: 10,
-                                      magnification: 1,
-                                    ),
-                                    onIndexChanged: (index, _) => cubit
-                                        .setFlourType(cubit.flourTypes[index]),
-                                    builder: (context, index) => Center(
-                                      child: Text(
-                                        cubit.flourTypes[index].tr(),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        textAlign: TextAlign.center,
-                                        style: const TextStyle(fontSize: 12),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                Icon(
-                                  Icons.arrow_left,
-                                  size: 25,
-                                  color: ThemingColors.primaryColor,
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 15),
-                  SizedBox(
-                    height: 35,
-                    child: Directionality(
-                      textDirection: context.locale.languageCode == 'ar'
-                          ? ui.TextDirection.rtl
-                          : ui.TextDirection.ltr,
-                      child: CustomTextFormField(
-                        "quantityProducedBy".tr(),
-                        keyBoardType: .number,
-                        controller: cubit.quantityController,
-                        onChanged: (_) => cubit.revalidate(),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 15),
-                  ...cubit.recipeFields.map((field) {
-                    final label = field.$1;
-                    final controller = field.$2;
-                    final unit = field.$3;
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 15),
-                      child: Directionality(
-                        textDirection: context.locale.languageCode == 'ar'
-                            ? ui.TextDirection.rtl
-                            : ui.TextDirection.ltr,
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: SizedBox(
-                                height: 35,
-                                child: CustomTextFormField(
-                                  label.tr(),
-                                  keyBoardType: .number,
-                                  controller: controller,
-                                  onChanged: (_) => cubit.revalidate(),
-                                ),
-                              ),
-                            ),
-                            SizedBox(
-                              width: 40,
-                              child: Text(
-                                " $unit",
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.bold,
-                                  color: context.isDark
-                                      ? Colors.amber
-                                      : Colors.orange,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  }),
                 ],
               ),
             ),

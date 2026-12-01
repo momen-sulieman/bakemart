@@ -28,6 +28,8 @@ import '../../../../../core/shared/widgets/transparent_button/transparent_button
 import '../../../../../core/theming/theming_colors.dart';
 import '../../../../../core/utils/enums/buckts.dart';
 import '../../../../../core/utils/extensions/context_extensions.dart';
+import '../../../../administration/logic/administration_screen_cubit/administration_screen_cubit.dart';
+import '../../../../administration/ui/administration_screen.dart';
 
 final GlobalKey _editImageButtonKey = GlobalKey();
 
@@ -221,7 +223,7 @@ class HomeTabScreen extends StatelessWidget {
                             ),
                             Positioned(
                               bottom: 5,
-                              right: 5,
+                              right: 15,
                               child: InkWell(
                                 hoverColor: Colors.transparent,
                                 highlightColor: Colors.transparent,
@@ -942,14 +944,16 @@ class HomeTabScreen extends StatelessWidget {
                                     child: GlassCard(
                                       margin: .symmetric(horizontal: 20),
                                       padding: .zero,
+                                      otherRadius: 30,
                                       child: Row(
                                         children: [
                                           GlassCard(
                                             margin: .zero,
                                             padding: .zero,
                                             dark: true,
+                                            otherRadius: 30,
                                             child: SizedBox(
-                                              width: 100,
+                                              width: 80,
                                               height: 25,
                                               child: Center(
                                                 child: Text(
@@ -990,14 +994,16 @@ class HomeTabScreen extends StatelessWidget {
                                         vertical: 10,
                                       ),
                                       padding: .zero,
+                                      otherRadius: 30,
                                       child: Row(
                                         children: [
                                           GlassCard(
                                             margin: .zero,
                                             padding: .zero,
                                             dark: true,
+                                            otherRadius: 30,
                                             child: SizedBox(
-                                              width: 100,
+                                              width: 80,
                                               height: 25,
                                               child: Center(
                                                 child: Text(
@@ -1029,14 +1035,16 @@ class HomeTabScreen extends StatelessWidget {
                                     child: GlassCard(
                                       margin: .symmetric(horizontal: 20),
                                       padding: .zero,
+                                      otherRadius: 30,
                                       child: Row(
                                         children: [
                                           GlassCard(
                                             margin: .zero,
                                             padding: .zero,
                                             dark: true,
+                                            otherRadius: 30,
                                             child: SizedBox(
-                                              width: 100,
+                                              width: 80,
                                               height: 25,
                                               child: Center(
                                                 child: Text(
@@ -1069,6 +1077,47 @@ class HomeTabScreen extends StatelessWidget {
                     );
                   },
                 ),
+              ),
+              SizedBox(height: 30),
+              BlocBuilder<HomeDataCubit, HomeDataState>(
+                builder: (context, state) {
+                  if (cubit.user.admin) {
+                    return TransparentButton(
+                      onTap: () {
+                        final LocationCubit locationCubit = context
+                            .read<LocationCubit>();
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => MultiBlocProvider(
+                              providers: [
+                                BlocProvider.value(value: locationCubit),
+                                BlocProvider(
+                                  create: (_) => AdministrationScreenCubit(),
+                                ),
+                              ],
+                              child: const AdministrationScreen(),
+                            ),
+                          ),
+                        );
+                      },
+                      buttonHorizontalPading: 10,
+                      verticalPadding: 5,
+                      horizontalPadding: 0,
+                      buttonWidget: Text(
+                        "Administration",
+                        style: TextStyle(
+                          fontSize: context.locale.languageCode == "ar"
+                              ? 13
+                              : 12,
+                          fontWeight: .bold,
+                          color: ThemingColors.primaryColor,
+                        ),
+                      ),
+                    );
+                  }
+                  return SizedBox();
+                },
               ),
             ],
           ),
@@ -1133,7 +1182,9 @@ class HomeTabScreen extends StatelessWidget {
                           child: ClipOval(
                             child: cubit.user.hasProfileImage
                                 ? SupabaseImageProvider(
-                                    key: ValueKey(cubit.user.id),
+                                    key: ValueKey(
+                                      "${cubit.user.id}-${cubit.profileImageVersion}",
+                                    ),
                                     filePath: Buckets.usersImages,
                                     fileName: cubit.user.id,
                                     iconSize: 14,
@@ -1562,15 +1613,19 @@ class _SearchView extends StatelessWidget {
                             ),
                             SizedBox(height: 10),
                             hasQuery
-                                ? Text("noBakeryFound".tr(),style: TextStyle(
-                              color: context.isDark
-                                  ? ThemingColors.white.withAlpha(
-                                (0.5 * 255).toInt(),
-                              )
-                                  : ThemingColors.black.withAlpha(
-                                (0.5 * 255).toInt(),
-                              ),
-                            ),):SizedBox(height: 16,)
+                                ? Text(
+                                    "noBakeryFound".tr(),
+                                    style: TextStyle(
+                                      color: context.isDark
+                                          ? ThemingColors.white.withAlpha(
+                                              (0.5 * 255).toInt(),
+                                            )
+                                          : ThemingColors.black.withAlpha(
+                                              (0.5 * 255).toInt(),
+                                            ),
+                                    ),
+                                  )
+                                : SizedBox(height: 16),
                           ],
                         ),
                       )

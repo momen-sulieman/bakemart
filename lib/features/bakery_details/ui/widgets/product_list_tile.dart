@@ -81,7 +81,11 @@ class ProductListTile extends StatelessWidget {
                           Text(
                             bakery.productModelList[index].productPrice
                                 .toString(),
-                            style: TextStyle(fontSize: 13,fontWeight: .bold, color: Colors.green),
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: .bold,
+                              color: Colors.green,
+                            ),
                           ),
                           Text(" \$", style: TextStyle(fontSize: 13)),
                         ],
@@ -92,9 +96,8 @@ class ProductListTile extends StatelessWidget {
                           Padding(
                             padding: .only(right: 5),
                             child: Text(
-                              bakery.productModelList[index].rate.toStringAsFixed(
-                                1,
-                              ),
+                              bakery.productModelList[index].rate
+                                  .toStringAsFixed(1),
                               style: TextStyle(fontSize: 12, fontWeight: .bold),
                             ),
                           ),
@@ -146,10 +149,13 @@ class ProductListTile extends StatelessWidget {
                                   bakery.productModelList[index].productWeight
                                       .truncate()
                                       .toString(),
-                                  style: TextStyle(fontSize: 12, fontWeight: .bold),
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: .bold,
+                                  ),
                                 ),
                                 Padding(
-                                  padding:.symmetric(horizontal: 7),
+                                  padding: .symmetric(horizontal: 7),
                                   child: Text(
                                     "gram".tr(),
                                     style: TextStyle(
@@ -175,50 +181,47 @@ class ProductListTile extends StatelessWidget {
               child: IconButton(
                 onPressed: () {
                   final isAdded = context.read<CartCubit>().isInCart(
-                    bakery.productModelList[index].productId!,
-                    bakery.productModelList[index].branchId,
+                    productId: bakery.productModelList[index].productId!,
+                    branchId: bakery.productModelList[index].branchId,
                   );
                   if (isAdded) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          elevation: 0,
-                          backgroundColor: Colors.transparent,
-                          behavior: SnackBarBehavior.floating,
-                          duration: const Duration(seconds: 2),
-                          content: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              GlassCard(
-                                margin: EdgeInsets.zero,
-                                padding: .symmetric(
-                                  vertical: 7,
-                                  horizontal: 20,
-                                ),
-                                otherRadius: 30,
-                                dark: true,
-                                child: Text(
-                                  "alreadyInCart".tr(),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.bold,
-                                    color: context.isDark
-                                        ? ThemingColors.white
-                                        : ThemingColors.black,
-                                  ),
+                      SnackBar(
+                        elevation: 0,
+                        backgroundColor: Colors.transparent,
+                        behavior: SnackBarBehavior.floating,
+                        duration: const Duration(seconds: 2),
+                        content: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            GlassCard(
+                              margin: EdgeInsets.zero,
+                              padding: .symmetric(vertical: 7, horizontal: 20),
+                              otherRadius: 30,
+                              dark: true,
+                              child: Text(
+                                "alreadyInCart".tr(),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.bold,
+                                  color: context.isDark
+                                      ? ThemingColors.white
+                                      : ThemingColors.black,
                                 ),
                               ),
-                            ],
-                          ),
-                        )
+                            ),
+                          ],
+                        ),
+                      ),
                     );
                     return;
                   }
                   showModalBottomSheet(
-                    barrierColor:Colors.transparent,
-                    backgroundColor:Colors.transparent,
+                    barrierColor: Colors.transparent,
+                    backgroundColor: Colors.transparent,
                     context: context,
                     builder: (context) {
                       return BlocProvider.value(
@@ -234,8 +237,10 @@ class ProductListTile extends StatelessWidget {
                               borderRadius: BorderRadius.circular(30),
                               border: Border.all(
                                 color:
-                                (context.isDark ? Colors.white : Colors.black)
-                                    .withAlpha((0.1 * 255).toInt()),
+                                    (context.isDark
+                                            ? Colors.white
+                                            : Colors.black)
+                                        .withAlpha((0.1 * 255).toInt()),
                                 width: 2,
                               ),
                             ),
@@ -249,8 +254,8 @@ class ProductListTile extends StatelessWidget {
                 icon: BlocBuilder<CartCubit, CartState>(
                   builder: (context, state) {
                     final isAdded = context.read<CartCubit>().isInCart(
-                      bakery.productModelList[index].productId!,
-                      bakery.productModelList[index].branchId,
+                      productId: bakery.productModelList[index].productId!,
+                      branchId: bakery.productModelList[index].branchId,
                     );
                     return Icon(
                       Icons.shopping_cart_outlined,

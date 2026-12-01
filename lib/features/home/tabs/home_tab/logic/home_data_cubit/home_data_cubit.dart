@@ -46,6 +46,30 @@ class HomeDataCubit extends Cubit<HomeDataState> {
   bool isSearchFocused = false;
   final Map<String, HomeDataBakeriesModel> _fetchedBranches = {};
   String? loadingBranchId;
+  int profileImageVersion = 0;
+
+  Future<void> updateProfileImageStatus(bool hasImage) async {
+    final result = await _repo.setProfileImageStatus(
+      userId: user.id!,
+      hasImage: hasImage,
+    );
+    if (result is SuccessResponse<bool>) {
+      user = user.copyWith(hasProfileImage: hasImage);
+      profileImageVersion++;
+      emit(HomeDataSuccess());
+    }
+  }
+
+  Future<bool> removeProfileImage() async {
+    final result = await _repo.removeProfileImage(userId: user.id!);
+    if (result is SuccessResponse<bool>) {
+      user = user.copyWith(hasProfileImage: false);
+      profileImageVersion++;
+      emit(HomeDataSuccess());
+      return true;
+    }
+    return false;
+  }
 
   List<BakeryModel> branchesOf(String bakeryId) {
     final List<BakeryModel> branches = allBakeries
@@ -136,27 +160,6 @@ class HomeDataCubit extends Cubit<HomeDataState> {
   void setRefresh(bool status) {
     refreshStatus = status;
     emit(HomeDataSuccess());
-  }
-
-  Future<void> updateProfileImageStatus(bool hasImage) async {
-    final result = await _repo.setProfileImageStatus(
-      userId: user.id!,
-      hasImage: hasImage,
-    );
-    if (result is SuccessResponse<bool>) {
-      user = user.copyWith(hasProfileImage: hasImage);
-      emit(HomeDataSuccess());
-    }
-  }
-
-  Future<bool> removeProfileImage() async {
-    final result = await _repo.removeProfileImage(userId: user.id!);
-    if (result is SuccessResponse<bool>) {
-      user = user.copyWith(hasProfileImage: false);
-      emit(HomeDataSuccess());
-      return true;
-    }
-    return false;
   }
 
   void nameChanged({bool? firstName, bool? secondName}) {

@@ -2,6 +2,9 @@ import 'package:bakemart/core/routing/app_routes.dart';
 import 'package:bakemart/core/shared/cubits/location_cubit/location_cubit.dart';
 import 'package:bakemart/core/shared/cubits/obscurity_cubit/obscurity_cubit.dart';
 import 'package:bakemart/core/shared/models/home_screen_model.dart';
+import 'package:bakemart/features/administration/logic/administration_cubit/administration_cubit.dart';
+import 'package:bakemart/features/administration/logic/administration_screen_cubit/administration_screen_cubit.dart';
+import 'package:bakemart/features/administration/ui/administration_screen.dart';
 import 'package:bakemart/features/authentication/forgot_password/logic/forgot_password_cubit/forgot_password_cubit.dart';
 import 'package:bakemart/features/authentication/sign_in/logic/sgin_in_cubit/sign_in_cubit.dart';
 import 'package:bakemart/features/authentication/sign_in/ui/sign_in_screen.dart';
@@ -170,6 +173,22 @@ class AppRouter {
             value: DependencyInjection.getIt<LocationCubit>(),
             child: DeliveryRouteMapScreen(order: order),
           ),
+        );
+      case AppRoutes.administration:
+        return MaterialPageRoute(
+          builder: (_) => MultiBlocProvider(
+  providers: [
+    BlocProvider(
+            create: (context) =>
+                DependencyInjection.getIt<AdministrationCubit>(),
+),
+    BlocProvider(
+      create: (context) =>
+          DependencyInjection.getIt<AdministrationScreenCubit>(),
+    ),
+  ],
+  child: AdministrationScreen(),
+),
         );
       default:
         return MaterialPageRoute(

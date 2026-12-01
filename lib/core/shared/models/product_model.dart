@@ -1,4 +1,5 @@
-import 'package:bakemart/core/shared/models/recipe_model.dart';
+import 'package:flutter/foundation.dart';
+import 'package:bakemart/core/shared/models/storage_item_model.dart';
 import '../../utils/enums/products_table_columns.dart';
 
 class ProductModel {
@@ -8,8 +9,9 @@ class ProductModel {
   final String productName;
   final int productWeight;
   final double productPrice;
-  final RecipeModel productRecipe;
-  final int quantityPerBatch;
+  final List<StorageItemModel> productRecipe;
+  final int? treysPerSack;
+  final int? productPerTrey;
   final double yesterdayProduced;
   final double yesterdaySold;
   final int totalProduced;
@@ -26,8 +28,9 @@ class ProductModel {
     required this.productName,
     required this.productWeight,
     required this.productPrice,
-    required this.productRecipe,
-    required this.quantityPerBatch,
+    this.productRecipe = const [],
+    this.treysPerSack,
+    this.productPerTrey,
     required this.yesterdayProduced,
     required this.yesterdaySold,
     required this.totalProduced,
@@ -92,16 +95,6 @@ class ProductModel {
     return double.parse(totalScore.clamp(0.0, 5.0).toStringAsFixed(2));
   }
 
-  double get fat {
-    if (quantityPerBatch == 0) return 0.0;
-
-    final double oilPerUnit = (productRecipe.oil ?? 0) / quantityPerBatch;
-    final double gheePerUnit = (productRecipe.ghee ?? 0) / quantityPerBatch;
-    final double butterPerUnit = (productRecipe.butter ?? 0) / quantityPerBatch;
-
-    return oilPerUnit + gheePerUnit + butterPerUnit;
-  }
-
   factory ProductModel.fromJson(Map<String, dynamic> json) {
     return ProductModel(
       productId: json[ProductsTableColumns.productId] as String?,
@@ -114,13 +107,16 @@ class ProductModel {
       (json[ProductsTableColumns.productWeight] as num?)?.toInt() ?? 0,
       productPrice:
       (json[ProductsTableColumns.productPrice] as num?)?.toDouble() ?? 0.0,
-      productRecipe: RecipeModel.fromJson(
-        json[ProductsTableColumns.productRecipe] as Map<String, dynamic>? ?? {},
-      ),
-      quantityPerBatch:
-      (json[ProductsTableColumns.quantityPerBatch] as num?)?.toInt() ?? 1,
+      productRecipe: (json[ProductsTableColumns.productRecipe] as List<dynamic>?)
+          ?.map((e) => StorageItemModel.fromJson(e as Map<String, dynamic>))
+          .toList() ??
+          [],
+      treysPerSack: (json[ProductsTableColumns.treysPerSack] as num?)?.toInt(),
+      productPerTrey:
+      (json[ProductsTableColumns.productPerTrey] as num?)?.toInt(),
       yesterdayProduced:
-      (json[ProductsTableColumns.yesterdayProduced] as num?)?.toDouble() ?? 0.0,
+      (json[ProductsTableColumns.yesterdayProduced] as num?)?.toDouble() ??
+          0.0,
       yesterdaySold:
       (json[ProductsTableColumns.yesterdaySold] as num?)?.toDouble() ?? 0.0,
       totalProduced:
@@ -144,8 +140,12 @@ class ProductModel {
       ProductsTableColumns.productName: productName,
       ProductsTableColumns.productWeight: productWeight,
       ProductsTableColumns.productPrice: productPrice,
-      ProductsTableColumns.productRecipe: productRecipe.toJson(),
-      ProductsTableColumns.quantityPerBatch: quantityPerBatch,
+      ProductsTableColumns.productRecipe:
+      productRecipe.map((e) => e.toJson()).toList(),
+      if (treysPerSack != null)
+        ProductsTableColumns.treysPerSack: treysPerSack,
+      if (productPerTrey != null)
+        ProductsTableColumns.productPerTrey: productPerTrey,
       ProductsTableColumns.yesterdayProduced: yesterdayProduced,
       ProductsTableColumns.yesterdaySold: yesterdaySold,
       ProductsTableColumns.totalProduced: totalProduced,
@@ -164,8 +164,9 @@ class ProductModel {
     String? productName,
     int? productWeight,
     double? productPrice,
-    RecipeModel? productRecipe,
-    int? quantityPerBatch,
+    List<StorageItemModel>? productRecipe,
+    int? treysPerSack,
+    int? productPerTrey,
     double? yesterdayProduced,
     double? yesterdaySold,
     int? totalProduced,
@@ -183,7 +184,8 @@ class ProductModel {
       productWeight: productWeight ?? this.productWeight,
       productPrice: productPrice ?? this.productPrice,
       productRecipe: productRecipe ?? this.productRecipe,
-      quantityPerBatch: quantityPerBatch ?? this.quantityPerBatch,
+      treysPerSack: treysPerSack ?? this.treysPerSack,
+      productPerTrey: productPerTrey ?? this.productPerTrey,
       yesterdayProduced: yesterdayProduced ?? this.yesterdayProduced,
       yesterdaySold: yesterdaySold ?? this.yesterdaySold,
       totalProduced: totalProduced ?? this.totalProduced,
@@ -205,8 +207,9 @@ class ProductModel {
         other.productName == productName &&
         other.productWeight == productWeight &&
         other.productPrice == productPrice &&
-        other.productRecipe == productRecipe &&
-        other.quantityPerBatch == quantityPerBatch &&
+        listEquals(other.productRecipe, productRecipe) &&
+        other.treysPerSack == treysPerSack &&
+        other.productPerTrey == productPerTrey &&
         other.yesterdayProduced == yesterdayProduced &&
         other.yesterdaySold == yesterdaySold &&
         other.totalProduced == totalProduced &&
@@ -225,8 +228,9 @@ class ProductModel {
     productName,
     productWeight,
     productPrice,
-    productRecipe,
-    quantityPerBatch,
+    Object.hashAll(productRecipe),
+    treysPerSack,
+    productPerTrey,
     yesterdayProduced,
     yesterdaySold,
     totalProduced,

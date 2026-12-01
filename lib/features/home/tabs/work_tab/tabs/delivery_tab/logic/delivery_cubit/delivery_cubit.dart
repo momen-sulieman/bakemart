@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:bakemart/core/network/response_result.dart';
+import 'package:bakemart/core/utils/enums/user_statuses.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:geolocator/geolocator.dart';
@@ -281,7 +282,7 @@ class DeliveryCubit extends Cubit<DeliveryState> {
     verificationSubmitting = false;
 
     if (result is SuccessResponse) {
-      user = user.copyWith(pending: true);
+      user = user.copyWith(status: UserStatuses.verificationPending);
       _actionController.add(
         DeliveryActionResult(
           type: DeliveryActionType.verify,

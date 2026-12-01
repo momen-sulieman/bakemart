@@ -79,4 +79,16 @@ class ConstantImages {
   static const String whippingCream = "$_base/whipping_cream.png";
   static const String condensedMilk = "$_base/condensed_milk.png";
   static const String powder = "$_base/powder.png";
+  static const String hazelnut = "$_base/powder.png";
+  static const String walnut = "$_base/powder.png";
+  static const String raisin = "$_base/powder.png";
+  static const String jelly = "$_base/powder.png";
+  static const String jam = "$_base/powder.png";
+  static const String lotus = "$_base/powder.png";
+  static const String chia = "$_base/powder.png";
+  static const String flax = "$_base/powder.png";
+  static const String gardenCress = "$_base/powder.png";
+  static const String hummus = "$_base/powder.png";
+  static const String pumpkinSeeds = "$_base/powder.png";
+  static const String turmeric = "$_base/powder.png";
 }

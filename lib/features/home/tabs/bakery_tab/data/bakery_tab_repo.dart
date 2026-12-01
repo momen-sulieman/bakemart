@@ -197,17 +197,13 @@ class BakeryTabRepo {
       );
       final updatedProducts = products.map((product) {
         final generatedProductId =
-            (product.productId != null && product.productId!.isNotEmpty)
+        (product.productId != null && product.productId!.isNotEmpty)
             ? product.productId!
             : _uuid.v4();
         return product.copyWith(
           productId: generatedProductId,
           bakeryId: bakeryId,
-          branchId:branchId,
-          productRecipe: product.productRecipe.copyWith(
-            productId: generatedProductId,
-            bakeryId: bakeryId,
-          ),
+          branchId: branchId,
         );
       }).toList();
       final updatedPayroll = payroll.copyWith(bakeryId: bakeryId,branchId:branchId);

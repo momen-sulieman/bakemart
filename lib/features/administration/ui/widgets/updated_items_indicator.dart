@@ -10,14 +10,23 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:loading_animation_widget/loading_animation_widget.dart';
 
+import 'update_actions_pill.dart';
+
 class UpdatedItemsIndicator extends StatelessWidget {
   final double topOffset;
 
   const UpdatedItemsIndicator({this.topOffset = 0, super.key});
 
   static const double _tileExtent = 40;
-  static const double _buttonSize = 26;
-  static const double _verticalPadding =15;
+  static const double _buttonSize = 34;
+  static const double _verticalPadding = 15;
+  static const double _sidePadding = 30;
+
+  static double heightFor(int count) {
+    if (count == 0) return 0;
+    final double visibleTiles = count >= 3 ? 2.5 : count.toDouble();
+    return visibleTiles * _tileExtent + _verticalPadding * 2;
+  }
 
   static Widget _circleButton({
     required Color color,
@@ -36,7 +45,6 @@ class UpdatedItemsIndicator extends StatelessWidget {
         height: _buttonSize,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: color.withAlpha((0.15 * 255).toInt()),
           border: Border.all(
             width: 1,
             color: color.withAlpha((0.5 * 255).toInt()),
@@ -60,46 +68,21 @@ class UpdatedItemsIndicator extends StatelessWidget {
         if (items.isEmpty) return const SizedBox.shrink();
         final bool arabic = context.locale.languageCode == 'ar';
         final bool saving = cubit.isSaving;
-        final double visibleTiles = items.length >= 3
-            ? 2.5
-            : items.length.toDouble();
-        final double height = visibleTiles * _tileExtent + _verticalPadding * 2;
+        final bool showAllButtons = items.length >= 2;
 
-        final Widget list = Expanded(
-          child: ListView.builder(
-            padding: EdgeInsets.zero,
-            itemExtent: _tileExtent,
-            itemCount: items.length,
-            itemBuilder: (_, index) => _UpdatedTile(
-              key: ValueKey(items[index].id),
-              item: items[index],
-              cubit: cubit,
-              arabic: arabic,
-            ),
-          ),
+        final Widget cancelAll = _circleButton(
+          color: Colors.redAccent,
+          icon: Icons.close,
+          onTap: saving ? null : cubit.cancelAll,
         );
-
-        final Widget actions = SizedBox(
-          width: _buttonSize,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              _circleButton(
-                color: Colors.green,
-                icon: Icons.done_all,
-                loading: saving,
-                onTap: saving ? null : cubit.saveAll,
-              ),
-              _circleButton(
-                color: Colors.redAccent,
-                icon: Icons.close,
-                onTap: saving ? null : cubit.cancelAll,
-              ),
-            ],
-          ),
+        final Widget saveAll = _circleButton(
+          color: Colors.green,
+          icon: Icons.done_all,
+          loading: saving,
+          onTap: saving ? null : cubit.saveAll,
         );
-
-        const Widget gap = SizedBox(width: 8);
+        final Widget leftButton = arabic ? saveAll : cancelAll;
+        final Widget rightButton = arabic ? cancelAll : saveAll;
 
         return Positioned(
           top: topOffset,
@@ -110,26 +93,60 @@ class UpdatedItemsIndicator extends StatelessWidget {
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 200),
               curve: Curves.easeOut,
-              width: MediaQuery.of(context).size.width * 0.87,
-              height: height,
-              padding: const EdgeInsets.symmetric(
-                horizontal: 30,
-                vertical: _verticalPadding,
-              ),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(100),
-                color: context.isDark ? ThemingColors.darkGrey.withAlpha(
-                  (0.8 * 255).toInt(),
-                ): ThemingColors.white,
-                border: Border.all(
-                  width: 1,
-                  color: Colors.blueGrey.withAlpha(((context.isDark?0.4:0.8) * 255).toInt()),
-                ),
-              ),
-              child: Row(
-                textDirection: .ltr,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: arabic ? [actions, gap, list] : [list, gap, actions],
+              width: MediaQuery.of(context).size.width * 0.87 + _buttonSize,
+              height: heightFor(items.length),
+              child: Stack(
+                children: [
+                  Positioned(
+                    left: _buttonSize / 2,
+                    right: _buttonSize / 2,
+                    top: 0,
+                    bottom: 0,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: _sidePadding,
+                        vertical: _verticalPadding,
+                      ),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(100),
+                        color: context.isDark
+                            ? ThemingColors.black
+                            : ThemingColors.white,
+                        border: Border.all(
+                          width: 1,
+                          color: Colors.blueGrey.withAlpha(
+                            ((context.isDark ? 0.4 : 0.8) * 255).toInt(),
+                          ),
+                        ),
+                      ),
+                      child: ListView.builder(
+                        padding: EdgeInsets.zero,
+                        itemExtent: _tileExtent,
+                        itemCount: items.length,
+                        itemBuilder: (_, index) => _UpdatedTile(
+                          key: ValueKey(items[index].id),
+                          item: items[index],
+                          cubit: cubit,
+                          arabic: arabic,
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (showAllButtons)
+                    Positioned(
+                      left: 0,
+                      top: 0,
+                      bottom: 0,
+                      child: Center(child: leftButton),
+                    ),
+                  if (showAllButtons)
+                    Positioned(
+                      right: 0,
+                      top: 0,
+                      bottom: 0,
+                      child: Center(child: rightButton),
+                    ),
+                ],
               ),
             ),
           ),
@@ -202,39 +219,16 @@ class _UpdatedTile extends StatelessWidget {
                   name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: arabic ? 12 : 11,
-                  ),
+                  style: TextStyle(fontSize: arabic ? 12 : 11),
                 ),
               ),
             ),
-            const SizedBox(width: 20),
-            InkWell(
-              hoverColor: Colors.transparent,
-              splashColor: Colors.transparent,
-              highlightColor: Colors.transparent,
-              onTap: saving ? null : () => cubit.cancelItem(item.id),
-              child: Icon(
-                Icons.close,
-                size: 18,
-                color: Colors.redAccent.withAlpha(saving ? 70 : 255),
-              ),
-            ),
-            const SizedBox(width: 12),
-            InkWell(
-              hoverColor: Colors.transparent,
-              splashColor: Colors.transparent,
-              highlightColor: Colors.transparent,
-              onTap: saving ? null : () => cubit.saveItem(item.id),
-              child: SizedBox(
-                width: 18,
-                child: saving
-                    ? LoadingAnimationWidget.staggeredDotsWave(
-                        color: Colors.green,
-                        size: 13,
-                      )
-                    : const Icon(Icons.done, size: 18, color: Colors.green),
-              ),
+            const SizedBox(width: 8),
+            UpdateActionsPill(
+              compact: true,
+              saving: saving,
+              onCancel: () => cubit.cancelItem(item.id),
+              onSave: () => cubit.saveItem(item.id),
             ),
           ],
         ),

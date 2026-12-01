@@ -2,10 +2,10 @@ import 'package:bakemart/core/shared/models/storage_item_model.dart';
 import 'package:bakemart/core/shared/widgets/text_form_field/text_form_field.dart';
 import 'package:bakemart/core/utils/enums/packing_units.dart';
 import 'package:bakemart/features/administration/logic/administration_cubit/administration_cubit.dart';
+import 'package:bakemart/features/administration/ui/widgets/update_actions_pill.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:loading_animation_widget/loading_animation_widget.dart';
 
 import '../../../../core/shared/models/storage_helper.dart';
 import '../../../../core/theming/theming_colors.dart';
@@ -38,81 +38,19 @@ class ItemCard extends StatelessWidget {
     void edit({bool? enabled}) => cubit.editItem(item.id, enabled: enabled);
 
     Widget updateBar() {
-      final bool saving = cubit.savingItemIds.contains(item.id);
+      final bool arabic = context.locale.languageCode == 'ar';
       return Align(
-        alignment: Alignment.centerRight,
-        child: Container(
-          margin: const EdgeInsets.only(right: 35, top: 10),
-          padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 5),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(50),
-            border: Border.all(
-              color: context.isDark
-                  ? Colors.white.withAlpha((0.2 * 255).toInt())
-                  : ThemingColors.black.withAlpha((0.2 * 255).toInt()),
-              width: 0.7,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: context.isDark
-                    ? Colors.white.withAlpha((0.1 * 255).toInt())
-                    : Colors.black.withAlpha((0.1 * 255).toInt()),
-                blurRadius: 10,
-                spreadRadius: -2,
-                offset: const Offset(5, -5),
-              ),
-              BoxShadow(
-                color: context.isDark
-                    ? Colors.black.withAlpha((0.4 * 255).toInt())
-                    : Colors.white.withAlpha((0.4 * 255).toInt()),
-                blurRadius: 20,
-                spreadRadius: 2,
-                offset: const Offset(15, 8),
-              ),
-            ],
+        alignment: arabic ? Alignment.centerLeft : Alignment.centerRight,
+        child: Padding(
+          padding: EdgeInsets.only(
+            left: arabic ? 35 : 0,
+            right: arabic ? 0 : 35,
+            top: 1,
           ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              InkWell(
-                hoverColor: Colors.transparent,
-                splashColor: Colors.transparent,
-                highlightColor: Colors.transparent,
-                onTap: saving ? null : () => cubit.cancelItem(item.id),
-                child: Icon(
-                  Icons.close,
-                  size: 18,
-                  color: Colors.redAccent.withAlpha(saving ? 70 : 255),
-                ),
-              ),
-              SizedBox(
-                height: 17,
-                width: 35,
-                child: Center(
-                  child: Container(
-                    width: 1,
-                    color: context.isDark
-                        ? ThemingColors.white.withAlpha((0.4 * 255).toInt())
-                        : ThemingColors.black.withAlpha((0.2 * 255).toInt()),
-                  ),
-                ),
-              ),
-              InkWell(
-                hoverColor: Colors.transparent,
-                splashColor: Colors.transparent,
-                highlightColor: Colors.transparent,
-                onTap: saving ? null : () => cubit.saveItem(item.id),
-                child: SizedBox(
-                  width: 18,
-                  child: saving
-                      ? LoadingAnimationWidget.staggeredDotsWave(
-                    color: Colors.green,
-                    size: 13,
-                  )
-                      : const Icon(Icons.done, size: 18, color: Colors.green),
-                ),
-              ),
-            ],
+          child: UpdateActionsPill(
+            saving: cubit.savingItemIds.contains(item.id),
+            onCancel: () => cubit.cancelItem(item.id),
+            onSave: () => cubit.saveItem(item.id),
           ),
         ),
       );
@@ -543,7 +481,7 @@ class ItemCard extends StatelessWidget {
                       children: [
                         AnimatedOpacity(
                           duration: const Duration(milliseconds: 200),
-                          opacity: cubit.isItemUpdated(item.id) ? 1 : 0.5,
+                          opacity: cubit.isItemUpdated(item.id) ? 1 : 0.25,
                           child: Transform.scale(
                             scale: 0.7,
                             child: Switch(

@@ -13,6 +13,10 @@ import '../../../../../core/utils/extensions/context_extensions.dart';
 class GoodsTab extends StatelessWidget {
   const GoodsTab({super.key});
 
+  static const double _defaultTopPadding = 220;
+  static const double _indicatorTop = 200;
+  static const double _indicatorGap = 10;
+
   @override
   Widget build(BuildContext context) {
     final double screenHeight = MediaQuery.of(context).size.height;
@@ -48,11 +52,17 @@ class GoodsTab extends StatelessWidget {
             if (state is AdministrationFailure) {
               return Center(child: Text(state.error));
             }
+            final int updatedCount = cubit.updatedItems.length;
+            final double topPadding = updatedCount == 0
+                ? _defaultTopPadding
+                : _indicatorTop +
+                UpdatedItemsIndicator.heightFor(updatedCount) +
+                _indicatorGap;
             return Stack(
               children: [
                 ScrollablePositionedList.builder(
                   itemScrollController: cubit.itemScrollController,
-                  padding: const EdgeInsets.only(top: 220, bottom: 230),
+                  padding: EdgeInsets.only(top: topPadding, bottom: 230),
                   physics: const BouncingScrollPhysics(),
                   itemCount: cubit.editableAllItems.length,
                   itemBuilder: (_, index) {
@@ -71,7 +81,7 @@ class GoodsTab extends StatelessWidget {
                     );
                   },
                 ),
-                const UpdatedItemsIndicator(topOffset: 200),
+                const UpdatedItemsIndicator(topOffset: _indicatorTop),
               ],
             );
           },

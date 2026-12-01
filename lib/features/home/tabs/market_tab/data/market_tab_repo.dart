@@ -96,7 +96,7 @@ class MarketTabRepo {
         final List<Map<String, dynamic>> updated = await _supabase
             .from(Tables.storages)
             .update({
-          StoragesTableColumns.items: (storage.items ?? [])
+          StoragesTableColumns.items: (storage.items)
               .map((item) => item.toJson())
               .toList(),
         })

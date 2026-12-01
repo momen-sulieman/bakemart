@@ -68,7 +68,7 @@ class ItemCard extends StatelessWidget {
           controller: controller,
           english: english,
           contentPadding: const EdgeInsets.all(5),
-          textFontSize: english ? 13 : 14,
+          textFontSize: english ? 12 : 13,
           auth: true,
           floatingLabelSize: english ? 13 : 16,
           onChanged: (_) => edit(),
@@ -96,7 +96,7 @@ class ItemCard extends StatelessWidget {
               ? const TextInputType.numberWithOptions(decimal: true)
               : TextInputType.text,
           contentPadding: const EdgeInsets.all(5),
-          textFontSize: 13,
+          textFontSize: 16,
           auth: true,
           floatingLabelSize: 13,
           onChanged: (_) => edit(),
@@ -118,8 +118,8 @@ class ItemCard extends StatelessWidget {
                 final int? selected = int.tryParse(value.text);
                 final bool hasSelection =
                     selected != null &&
-                        selected >= 0 &&
-                        selected < StorageHelper.allItems.length;
+                    selected >= 0 &&
+                    selected < StorageHelper.allItems.length;
                 return Theme(
                   data: Theme.of(context).copyWith(
                     splashFactory: NoSplash.splashFactory,
@@ -157,9 +157,9 @@ class ItemCard extends StatelessWidget {
                     },
                     itemBuilder: (_) => [
                       for (
-                      int i = 0;
-                      i < StorageHelper.allItems.length;
-                      i++
+                        int i = 0;
+                        i < StorageHelper.allItems.length;
+                        i++
                       ) ...[
                         if (i > 0) const PopupMenuDivider(height: 1),
                         PopupMenuItem<int>(
@@ -196,8 +196,8 @@ class ItemCard extends StatelessWidget {
                         color: context.isDark
                             ? ThemingColors.white.withAlpha((0.1 * 255).toInt())
                             : ThemingColors.black.withAlpha(
-                          (0.1 * 255).toInt(),
-                        ),
+                                (0.1 * 255).toInt(),
+                              ),
                         border: Border.all(width: 1, color: panelBorderColor),
                       ),
                       child: Row(
@@ -365,12 +365,12 @@ class ItemCard extends StatelessWidget {
               width: 30,
               child: isExisting
                   ? InkWell(
-                child: const Icon(
-                  Icons.delete_forever_outlined,
-                  size: 20,
-                  color: Colors.redAccent,
-                ),
-              )
+                      child: const Icon(
+                        Icons.delete_forever_outlined,
+                        size: 20,
+                        color: Colors.redAccent,
+                      ),
+                    )
                   : null,
             ),
             const SizedBox(width: 6),
@@ -444,7 +444,7 @@ class ItemCard extends StatelessWidget {
         margin: const EdgeInsets.only(top: 25, bottom: 25, left: 40, right: 5),
         color: last
             ? (context.isDark ? ThemingColors.black : ThemingColors.white)
-            .withAlpha((0.4 * 255).toInt())
+                  .withAlpha((0.4 * 255).toInt())
             : (context.isDark ? ThemingColors.black : ThemingColors.white),
       );
     }
@@ -491,11 +491,18 @@ class ItemCard extends StatelessWidget {
                               activeTrackColor: ThemingColors.primaryColor,
                               inactiveThumbColor: context.isDark
                                   ? ThemingColors.darkGrey
-                                  : ThemingColors.darkGrey.withAlpha((0.2 * 255).toInt()),
+                                  : ThemingColors.darkGrey.withAlpha(
+                                      (0.2 * 255).toInt(),
+                                    ),
                               inactiveTrackColor: context.isDark
-                                  ? ThemingColors.lightGrey.withAlpha((0.4 * 255).toInt())
-                                  : ThemingColors.darkGrey.withAlpha((0.02 * 255).toInt()),
-                              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                  ? ThemingColors.lightGrey.withAlpha(
+                                      (0.4 * 255).toInt(),
+                                    )
+                                  : ThemingColors.darkGrey.withAlpha(
+                                      (0.02 * 255).toInt(),
+                                    ),
+                              materialTapTargetSize:
+                                  MaterialTapTargetSize.shrinkWrap,
                               value: item.enabled,
                               onChanged: (value) => edit(enabled: value),
                             ),

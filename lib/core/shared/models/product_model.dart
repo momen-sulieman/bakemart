@@ -10,7 +10,6 @@ class ProductModel {
   final int productWeight;
   final double productPrice;
   final List<StorageItemModel> productRecipe;
-  final int? treysPerSack;
   final int? productPerTrey;
   final double yesterdayProduced;
   final double yesterdaySold;
@@ -29,7 +28,6 @@ class ProductModel {
     required this.productWeight,
     required this.productPrice,
     this.productRecipe = const [],
-    this.treysPerSack,
     this.productPerTrey,
     required this.yesterdayProduced,
     required this.yesterdaySold,
@@ -111,7 +109,6 @@ class ProductModel {
           ?.map((e) => StorageItemModel.fromJson(e as Map<String, dynamic>))
           .toList() ??
           [],
-      treysPerSack: (json[ProductsTableColumns.treysPerSack] as num?)?.toInt(),
       productPerTrey:
       (json[ProductsTableColumns.productPerTrey] as num?)?.toInt(),
       yesterdayProduced:
@@ -142,8 +139,6 @@ class ProductModel {
       ProductsTableColumns.productPrice: productPrice,
       ProductsTableColumns.productRecipe:
       productRecipe.map((e) => e.toJson()).toList(),
-      if (treysPerSack != null)
-        ProductsTableColumns.treysPerSack: treysPerSack,
       if (productPerTrey != null)
         ProductsTableColumns.productPerTrey: productPerTrey,
       ProductsTableColumns.yesterdayProduced: yesterdayProduced,
@@ -165,7 +160,6 @@ class ProductModel {
     int? productWeight,
     double? productPrice,
     List<StorageItemModel>? productRecipe,
-    int? treysPerSack,
     int? productPerTrey,
     double? yesterdayProduced,
     double? yesterdaySold,
@@ -184,7 +178,6 @@ class ProductModel {
       productWeight: productWeight ?? this.productWeight,
       productPrice: productPrice ?? this.productPrice,
       productRecipe: productRecipe ?? this.productRecipe,
-      treysPerSack: treysPerSack ?? this.treysPerSack,
       productPerTrey: productPerTrey ?? this.productPerTrey,
       yesterdayProduced: yesterdayProduced ?? this.yesterdayProduced,
       yesterdaySold: yesterdaySold ?? this.yesterdaySold,
@@ -208,7 +201,6 @@ class ProductModel {
         other.productWeight == productWeight &&
         other.productPrice == productPrice &&
         listEquals(other.productRecipe, productRecipe) &&
-        other.treysPerSack == treysPerSack &&
         other.productPerTrey == productPerTrey &&
         other.yesterdayProduced == yesterdayProduced &&
         other.yesterdaySold == yesterdaySold &&
@@ -229,7 +221,6 @@ class ProductModel {
     productWeight,
     productPrice,
     Object.hashAll(productRecipe),
-    treysPerSack,
     productPerTrey,
     yesterdayProduced,
     yesterdaySold,

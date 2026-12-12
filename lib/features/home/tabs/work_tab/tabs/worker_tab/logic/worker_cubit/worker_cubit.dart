@@ -9,8 +9,6 @@ import 'package:bakemart/core/shared/models/user_model.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../../../../../core/shared/models/bakery_model.dart';
-import '../../../../../../../../core/shared/models/packing_model.dart';
-import '../../../../../../../../core/shared/models/storage_item_model.dart';
 import '../../data/worker_repo.dart';
 
 part 'worker_state.dart';
@@ -117,7 +115,6 @@ class WorkerCubit extends Cubit<WorkerState> {
       }
       if (storageResponse is SuccessResponse<StorageModel>) {
         storage = storageResponse.data;
-        storage = StorageModel(branchId: "", items: []);
       }
       if (productsResponse is SuccessResponse<List<ProductModel>?>) {
         products = productsResponse.data;

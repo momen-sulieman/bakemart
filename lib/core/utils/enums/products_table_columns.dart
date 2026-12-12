@@ -16,6 +16,5 @@ class ProductsTableColumns {
   static const String manufacturingWaste = 'manufacturing_waste';
   static const String mealsWaste = 'meals_waste';
   static const String available = 'available';
-  static const String treysPerSack = 'treys_per_sack';
   static const String productPerTrey = 'product_per_trey';
 }

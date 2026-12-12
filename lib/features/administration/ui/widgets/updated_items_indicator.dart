@@ -18,7 +18,7 @@ class UpdatedItemsIndicator extends StatelessWidget {
   const UpdatedItemsIndicator({this.topOffset = 0, super.key});
 
   static const double _tileExtent = 40;
-  static const double _buttonSize = 34;
+  static const double _buttonSize = 40;
   static const double _verticalPadding = 15;
   static const double _sidePadding = 30;
 
@@ -53,7 +53,14 @@ class UpdatedItemsIndicator extends StatelessWidget {
         child: Center(
           child: loading
               ? LoadingAnimationWidget.staggeredDotsWave(color: color, size: 13)
-              : Icon(icon, size: 15, color: color),
+              : Column(
+            mainAxisAlignment: .end,
+                children: [
+                  Icon(icon, size: 16, color: color),
+                  Text("all".tr(),style: TextStyle(fontSize: 10),),
+                  SizedBox(height: 2,)
+                ],
+              ),
         ),
       ),
     );

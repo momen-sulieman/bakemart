@@ -25,6 +25,7 @@ import 'package:collection/collection.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../../../../core/shared/models/order_model.dart';
+import '../../../../../../../core/shared/models/packing_model.dart';
 import '../../../../../../../core/shared/models/sales_model.dart';
 import '../../../../../../../core/utils/enums/bingo_keys.dart';
 import '../../../../../../../core/utils/enums/finance_table_columns.dart';
@@ -67,50 +68,88 @@ class WorkerRepo {
       return FailureResponse(error.toString());
     }
   }
-  List<ProductModel> fetchSavedRecipes() {
-    final dynamic raw = Bingo.call<dynamic>(BingoKeys.recipes);
-    if (raw is! List) return <ProductModel>[];
-    return raw
-        .map(
-          (e) => e is ProductModel
-          ? e
-          : ProductModel.fromJson(Map<String, dynamic>.from(e as Map)),
-    )
-        .toList();
+  String _recipeBingoKey(ProductModel product) =>
+      '${BingoKeys.recipes}_${product.bakeryId}_${product.branchId}_${product.productId}';
+
+  List<String> fetchRecipeItemIds(ProductModel product) {
+    try {
+      final dynamic raw = Bingo.call<dynamic>(_recipeBingoKey(product));
+      if (raw is String) {
+        final dynamic decoded = jsonDecode(raw);
+        if (decoded is List) return decoded.map((e) => e.toString()).toList();
+      }
+      if (raw is List) return raw.map((e) => e.toString()).toList();
+      return <String>[];
+    } catch (_) {
+      return <String>[];
+    }
   }
 
-  bool _isSameProduct(ProductModel a, ProductModel b) =>
-      a.productId == b.productId &&
-          a.bakeryId == b.bakeryId &&
-          a.branchId == b.branchId;
-
-  String _encodeRecipe(List<StorageItemModel> recipe) =>
-      jsonEncode(recipe.map((e) => e.toJson()).toList());
-
-  ProductModel? fetchSavedRecipe(ProductModel product) =>
-      fetchSavedRecipes().firstWhereOrNull((saved) => _isSameProduct(saved, product));
-
-  Future<ResponseResult<bool>> saveRecipe({
+  Future<ResponseResult<bool>> saveRecipeItemIds({
     required ProductModel product,
-    required List<StorageItemModel> recipe,
+    required List<String> ids,
   }) async {
     try {
-      final List<ProductModel> saved = fetchSavedRecipes();
-      final int index = saved.indexWhere((s) => _isSameProduct(s, product));
-      final ProductModel updated = product.copyWith(productRecipe: recipe);
-      if (index == -1) {
-        saved.add(updated);
-      } else if (_encodeRecipe(saved[index].productRecipe) !=
-          _encodeRecipe(recipe)) {
-        saved[index] = updated;
-      } else {
+      final Set<String> current = fetchRecipeItemIds(product).toSet();
+      final Set<String> next = ids.toSet();
+      if (current.length == next.length && current.containsAll(next)) {
         return SuccessResponse(true);
       }
-      Bingo.mark(BingoKeys.recipes, saved);
+      Bingo.mark(_recipeBingoKey(product), jsonEncode(ids));
       return SuccessResponse(true);
     } catch (error) {
       return FailureResponse(error.toString());
     }
+  }
+
+  bool _samePacking(PackingModel a, PackingModel b) =>
+      a.biggerUnit == b.biggerUnit &&
+          a.smallerUnit == b.smallerUnit &&
+          a.smallPerBig == b.smallPerBig;
+
+  Future<void> _deductRecipeFromStorage({
+    required List<StorageItemModel> recipe,
+    required StorageModel currentStorage,
+    required ProductModel product,
+    required bool storageChanged,
+  }) async {
+    if (recipe.isEmpty && !storageChanged) return;
+    final List<StorageItemModel> items = List<StorageItemModel>.from(
+      currentStorage.items,
+    );
+    for (final used in recipe) {
+      final int itemIndex = items.indexWhere((i) => i.id == used.id);
+      if (itemIndex == -1) continue;
+      final StorageItemModel stored = items[itemIndex];
+      final List<PackingModel> stock = List<PackingModel>.from(
+        stored.quantity ?? [],
+      );
+      for (final usedPacking in used.quantity ?? <PackingModel>[]) {
+        final double amount = usedPacking.quantity ?? 0;
+        if (amount <= 0) continue;
+        final int packingIndex = stock.indexWhere(
+              (s) => _samePacking(s, usedPacking),
+        );
+        if (packingIndex == -1) continue;
+        final PackingModel current = stock[packingIndex];
+        final double remaining = (current.quantity ?? 0) - amount;
+        final double? unitWeight = usedPacking.weight;
+        stock[packingIndex] = current.copyWith(
+          quantity: double.parse(remaining.toStringAsFixed(2)),
+          weight: current.weight != null && unitWeight != null
+              ? current.weight! - amount * unitWeight
+              : null,
+        );
+      }
+      items[itemIndex] = stored.copyWith(quantity: stock);
+    }
+    await _supabase
+        .from(Tables.storages)
+        .update({
+      StoragesTableColumns.items: items.map((i) => i.toJson()).toList(),
+    })
+        .eq(StoragesTableColumns.bakeryId, product.bakeryId)
+        .eq(StoragesTableColumns.branchId, product.branchId);
   }
 
   Future<ResponseResult<StaffModel?>> checkStaffTable() async {
@@ -929,15 +968,16 @@ class WorkerRepo {
   }
 
   Future<ResponseResult<bool>> produce({
-    required int batchCounter,
     required int manufacturingWasteCounter,
-    required int treysPerSack,
+    required int treys,
     required int productPerTrey,
+    required List<StorageItemModel> recipe,
     required ProductModel product,
     required StorageModel currentStorage,
+    bool storageChanged = false,
   }) async {
     try {
-      final int producedQuantity = batchCounter * treysPerSack * productPerTrey;
+      final int producedQuantity = productPerTrey * treys;
       final int totalNewProduction =
           producedQuantity - manufacturingWasteCounter;
       final int manufacturingWasteUpdated =
@@ -952,8 +992,6 @@ class WorkerRepo {
         ProductsTableColumns.manufacturingWaste: manufacturingWasteUpdated,
         ProductsTableColumns.available: availableUpdate,
         ProductsTableColumns.totalProduced: totalProducedUpdated,
-        if (treysPerSack != product.treysPerSack)
-          ProductsTableColumns.treysPerSack: treysPerSack,
         if (productPerTrey != product.productPerTrey)
           ProductsTableColumns.productPerTrey: productPerTrey,
       })
@@ -974,12 +1012,12 @@ class WorkerRepo {
 
       if (existingRecord != null) {
         final SalesModel currentSales = SalesModel.fromJson(existingRecord);
-        final int updatedProducedValue =
-            currentSales.produced + totalNewProduction;
-
         await _supabase
             .from(Tables.sales)
-            .update({SalesTableColumns.produced: updatedProducedValue})
+            .update({
+          SalesTableColumns.produced:
+          currentSales.produced + totalNewProduction,
+        })
             .eq(SalesTableColumns.bakeryId, product.bakeryId)
             .eq(SalesTableColumns.branchId, product.branchId)
             .eq(SalesTableColumns.productId, product.productId!)
@@ -996,7 +1034,6 @@ class WorkerRepo {
           produced: totalNewProduction,
           sold: 0,
         );
-
         await _supabase.from(Tables.sales).insert(newSalesRecord.toJson());
       }
 
@@ -1010,16 +1047,12 @@ class WorkerRepo {
             .maybeSingle();
 
         if (financeResponse != null) {
-          final FinanceModel existingFinanceRecord = FinanceModel.fromJson(
-            financeResponse,
-          );
-
+          final FinanceModel existingFinanceRecord =
+          FinanceModel.fromJson(financeResponse);
           final int existingManufIndex = existingFinanceRecord.wastes
               .indexWhere((w) => w.productId == product.productId);
-
-          final List<WasteModel> updatedwastes = List.from(
-            existingFinanceRecord.wastes,
-          );
+          final List<WasteModel> updatedwastes =
+          List.from(existingFinanceRecord.wastes);
 
           if (existingManufIndex != -1) {
             final WasteModel existingWaste = updatedwastes[existingManufIndex];
@@ -1041,14 +1074,14 @@ class WorkerRepo {
             );
           }
 
-          final FinanceModel updatedFinanceRecord = existingFinanceRecord
-              .copyWith(wastes: updatedwastes);
+          final FinanceModel updatedFinanceRecord =
+          existingFinanceRecord.copyWith(wastes: updatedwastes);
 
           await _supabase
               .from(Tables.finances)
               .update({
-            FinanceTableColumns.wastes: updatedFinanceRecord
-                .toJson()[FinanceTableColumns.wastes],
+            FinanceTableColumns.wastes:
+            updatedFinanceRecord.toJson()[FinanceTableColumns.wastes],
           })
               .eq(FinanceTableColumns.bakeryId, product.bakeryId)
               .eq(FinanceTableColumns.branchId, product.branchId)
@@ -1071,19 +1104,20 @@ class WorkerRepo {
               ),
             ],
           );
-
-          await _supabase
-              .from(Tables.finances)
-              .insert(newFinanceRecord.toJson());
+          await _supabase.from(Tables.finances).insert(newFinanceRecord.toJson());
         }
       }
 
+      await _deductRecipeFromStorage(
+        recipe: recipe,
+        currentStorage: currentStorage,
+        product: product,
+        storageChanged: storageChanged,
+      );
+
       return SuccessResponse(true);
     } catch (error) {
-      final String errorMsg = error is FailureResponse
-          ? error.error.toString()
-          : error.toString();
-      return FailureResponse(errorMsg);
+      return FailureResponse(error.toString());
     }
   }
 

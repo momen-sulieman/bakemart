@@ -47,6 +47,7 @@ import '../../features/splash/data/splash_repo.dart';
 import '../../features/splash/logic/splash_cubit/splash_cubit.dart';
 import '../shared/cubits/location_cubit/location_cubit.dart';
 import '../shared/cubits/scroll_cubit/scroll_cubit.dart';
+import '../shared/cubits/search_cubit/search_cubit.dart';
 import '../shared/widgets/supabase_image/logic/supabase_image_cubit/supabase_image_cubit.dart';
 
 class DependencyInjection {
@@ -75,6 +76,7 @@ class DependencyInjection {
       (itemCount, axis) =>
           ScrollCubit(itemCount: itemCount, axis: axis ?? Axis.horizontal),
     );
+    getIt.registerFactory<SearchCubit>(() => SearchCubit());
     getIt.registerFactory<OnboardingCubit>(() => OnboardingCubit());
     getIt.registerFactoryParam<SupabaseImageCubit, String, String?>(
       (filePath, fileName) => SupabaseImageCubit(filePath, fileName),

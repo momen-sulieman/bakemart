@@ -1,6 +1,5 @@
 import 'package:bakemart/core/shared/models/packing_model.dart';
 
-import '../../../../../../../core/shared/models/recipe_model.dart';
 import '../../../../../../../core/shared/models/storage_item_model.dart';
 import '../../../../../../../core/shared/models/storage_model.dart';
 import '../../../../../../../core/utils/constants/constant_images.dart';
@@ -23,35 +22,105 @@ class StorageHelper {
     StorageItems.barley,
     StorageItems.semolina,
   ];
+  static bool isGramPack(PackingModel p) =>
+      p.smallerUnit.trim().toLowerCase() == 'g';
 
-  static StorageModel deductRecipeFromStorage({
-    required StorageModel currentStorage,
-    required RecipeModel recipe,
-    required int numberOfBatches,
-  }) {
-    StorageItemModel? subtract(
-        StorageItemModel? currentItem,
-        int? recipeAmount,
-        ) {
-      if (recipeAmount == null || recipeAmount <= 0) return currentItem;
-      final StorageItemModel base =
-          currentItem ?? const StorageItemModel(id: '', nameEn: '', nameAr: '');
-      return base.copyWith(
+  static bool hasGramStock(StorageItemModel? stored) =>
+      (stored?.quantity ?? const <PackingModel>[]).any(
+            (p) => isGramPack(p) && (p.weight ?? 0) > 0,
       );
+
+  static double? unitWeightOf(
+      PackingModel stocked,
+      List<PackingModel> references,
+      ) {
+    for (final PackingModel r in references) {
+      if (_samePacking(r, stocked) && r.weight != null && r.weight! > 0) {
+        return r.weight;
+      }
     }
-
-    final String selectedFlour = recipe.flourType.trim();
-    final String flour = _flours.contains(selectedFlour)
-        ? selectedFlour
-        : StorageItems.fineWheat;
-
-    final StorageModel afterFlour = updateItemValue(
-      currentStorage,
-      flour,
-      -(numberOfBatches * baseFlourDeduction),
-    );
-    return StorageModel(branchId: "");
+    return null;
   }
+
+  static int? lightestGramIndex(
+      List<PackingModel> stock,
+      List<PackingModel> references,
+      ) {
+    int? best;
+    double bestUnit = double.infinity;
+    for (final bool availableOnly in const [true, false]) {
+      for (int j = 0; j < stock.length; j++) {
+        final PackingModel p = stock[j];
+        if (!isGramPack(p) || p.weight == null) continue;
+        if (availableOnly && p.weight! <= 0) continue;
+        final double unit = unitWeightOf(p, references) ?? double.infinity;
+        if (best == null || unit < bestUnit) {
+          best = j;
+          bestUnit = unit;
+        }
+      }
+      if (best != null) return best;
+    }
+    return null;
+  }
+
+  static int wholePacks(PackingModel p, List<PackingModel> references) {
+    final double? unit = isGramPack(p) && p.weight != null
+        ? unitWeightOf(p, references)
+        : null;
+    final double value = unit == null ? (p.quantity ?? 0) : p.weight! / unit;
+    final int whole = (value.abs() + 1e-9).floor();
+    return value < 0 ? -whole : whole;
+  }
+
+  static double leftoverGrams(StorageItemModel item) {
+    final List<PackingModel> stock = item.quantity ?? const <PackingModel>[];
+    final int? i = lightestGramIndex(stock, item.packings);
+    if (i == null) return 0;
+    final PackingModel p = stock[i];
+    final double? unit = unitWeightOf(p, item.packings);
+    if (unit == null) return 0;
+    final double rest = p.weight! - wholePacks(p, item.packings) * unit;
+    return rest.abs() < 0.005 ? 0 : rest;
+  }
+
+  static StorageModel deductGrams(
+      StorageModel storage,
+      Map<String, double> gramsByItemId,
+      List<StorageItemModel> catalog,
+      ) {
+    if (gramsByItemId.isEmpty) return storage;
+    final List<StorageItemModel> items = List<StorageItemModel>.from(
+      storage.items,
+    );
+    for (int i = 0; i < items.length; i++) {
+      final StorageItemModel item = items[i];
+      final double grams = gramsByItemId[item.id] ?? 0;
+      if (grams <= 0) continue;
+      final List<PackingModel> stock = List<PackingModel>.from(
+        item.quantity ?? const <PackingModel>[],
+      );
+      final List<PackingModel> references = [
+        ...item.packings,
+        for (final StorageItemModel c in catalog)
+          if (c.id == item.id) ...c.packings,
+      ];
+      final int? target = lightestGramIndex(stock, references);
+      if (target == null) continue;
+      final PackingModel p = stock[target];
+      final double newWeight = p.weight! - grams;
+      final double? unit = unitWeightOf(p, references);
+      stock[target] = p.copyWith(
+        weight: newWeight,
+        quantity: unit == null
+            ? p.quantity
+            : double.parse((newWeight / unit).toStringAsFixed(2)),
+      );
+      items[i] = item.copyWith(quantity: stock);
+    }
+    return storage.copyWith(items: items);
+  }
+
 
   /// Returns the [StorageItemModel] for the requested item name.
   /// Defaults to a zero-quantity and zero-price item if null or not found.
@@ -59,27 +128,25 @@ class StorageHelper {
     return getItemModel(storage, itemName) ??
         const StorageItemModel(id: '',nameEn: '', nameAr: '');
   }
-
-  static StorageItemModel? getItemModel(StorageModel storage, String itemName) {
-    return null;
-  }
-  static bool _samePacking(PackingModel a, PackingModel b) =>
-      a.biggerUnit == b.biggerUnit &&
-          a.smallerUnit == b.smallerUnit &&
-          a.smallPerBig == b.smallPerBig;
-
   static StorageModel addItemQuantity(
       StorageModel storage,
       StorageItemModel item,
       PackingModel packing,
       double amount,
       ) {
+    final double? addedWeight = packing.weight == null
+        ? null
+        : packing.weight! * amount;
     final List<StorageItemModel> items = List<StorageItemModel>.from(
       storage.items,
     );
     final int itemIndex = items.indexWhere((i) => i.id == item.id);
     if (itemIndex == -1) {
-      items.add(item.copyWith(quantity: [packing.copyWith(quantity: amount)]));
+      items.add(
+        item.copyWith(
+          quantity: [packing.copyWith(quantity: amount, weight: addedWeight)],
+        ),
+      );
       return storage.copyWith(items: items);
     }
     final StorageItemModel current = items[itemIndex];
@@ -90,15 +157,39 @@ class StorageHelper {
           (q) => _samePacking(q, packing),
     );
     if (packingIndex == -1) {
-      quantities.add(packing.copyWith(quantity: amount));
+      quantities.add(packing.copyWith(quantity: amount, weight: addedWeight));
     } else {
-      quantities[packingIndex] = quantities[packingIndex].copyWith(
-        quantity: (quantities[packingIndex].quantity ?? 0) + amount,
+      final PackingModel q = quantities[packingIndex];
+      quantities[packingIndex] = q.copyWith(
+        quantity: (q.quantity ?? 0) + amount,
+        weight: addedWeight == null ? null : (q.weight ?? 0) + addedWeight,
       );
     }
     items[itemIndex] = current.copyWith(quantity: quantities);
     return storage.copyWith(items: items);
   }
+
+
+  static double _catalogUnitWeight(
+      PackingModel stocked,
+      List<PackingModel> references,
+      ) {
+    for (final PackingModel r in references) {
+      if (_samePacking(r, stocked) && r.weight != null) return r.weight!;
+    }
+    return double.infinity;
+  }
+
+  static StorageItemModel? getItemModel(StorageModel storage, String itemName) {
+    final int card = cardNumberOf(itemName);
+    if (card == -1) return null;
+    return storage.items.where((i) => i.cardNumber == card).firstOrNull;
+  }
+  static bool _samePacking(PackingModel a, PackingModel b) =>
+      a.biggerUnit == b.biggerUnit &&
+          a.smallerUnit == b.smallerUnit &&
+          a.smallPerBig == b.smallPerBig;
+
 //Todo review(updateItemValue/getItemValue)
   static StorageModel updateItemValue(
       StorageModel storage,

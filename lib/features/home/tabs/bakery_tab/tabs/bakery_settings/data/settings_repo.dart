@@ -21,6 +21,23 @@ class SettingsRepo {
   SettingsRepo({SupabaseClient? supabase})
     : _supabase = supabase ?? Supabase.instance.client;
 
+  Future<ResponseResult<bool>> changeBranchName({
+    required String bakeryId,
+    required String branchId,
+    required String name,
+  }) async {
+    try {
+      await _supabase
+          .from(Tables.bakeries)
+          .update({BakeriesTableColumns.branchName: name})
+          .eq(BakeriesTableColumns.bakeryId, bakeryId)
+          .eq(BakeriesTableColumns.branchId, branchId);
+      return SuccessResponse(true);
+    } catch (e) {
+      return FailureResponse(e.toString());
+    }
+  }
+
   Future<ResponseResult<bool>> updateBakeryData(
     BakeryModel updatedBakeryData,
   ) async {

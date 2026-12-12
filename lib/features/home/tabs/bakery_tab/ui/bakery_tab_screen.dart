@@ -9,10 +9,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:loading_animation_widget/loading_animation_widget.dart';
 
+import '../../../../../core/dependency_injection/dependency_injection.dart';
 import '../../../../../core/shared/widgets/faded_screen/faded_screen.dart';
+import '../../../../../core/shared/widgets/transparent_button/transparent_button.dart';
 import '../../../../../core/theming/theming_colors.dart';
 import '../../../../../core/utils/constants/constant_images.dart';
 import '../../../../../core/utils/extensions/context_extensions.dart';
+import '../tabs/bakery_storage/logic/storage_cubit/storage_cubit.dart';
 
 class BakeryTabScreen extends StatelessWidget {
   const BakeryTabScreen({super.key});
@@ -170,53 +173,58 @@ class BakeryTabScreen extends StatelessWidget {
               ),
             );
           }
-          return DefaultTabController(
-            initialIndex: 1,
-            length: 3,
-            child: Scaffold(
-              extendBodyBehindAppBar: true,
-              extendBody: true,
-              appBar: AppBar(
-                backgroundColor: Colors.transparent,
-                title: Center(
-                  child: ButtonsTabBar(
-                    duration: 0,
-                    buttonMargin: .symmetric(vertical: 6, horizontal: 4),
-                    splashColor: Colors.transparent,
-                    backgroundColor: Colors.transparent,
-                    unselectedBackgroundColor: context.isDark
-                        ? ThemingColors.lightGrey.withAlpha((0.15 * 255).toInt())
-                        : ThemingColors.darkGrey.withAlpha((0.09 * 255).toInt()),
-                    contentPadding: .symmetric(horizontal: 15),
-                    radius: 50,
-                    borderWidth: 3,
-                    borderColor: ThemingColors.primaryColor.withAlpha((0.3*255).toInt()),
-                    unselectedBorderColor: Colors.transparent,
-                    labelStyle: TextStyle(
-                      fontSize: context.locale.languageCode=="ar"? 15:13,
-                      color: ThemingColors.primaryColor,
-                      fontWeight: .bold,
+          return BlocProvider(
+            create: (_) => DependencyInjection.getIt<StorageCubit>(),
+            child: DefaultTabController(
+              initialIndex: 1,
+              length: 3,
+              child: Scaffold(
+                extendBodyBehindAppBar: true,
+                extendBody: true,
+                appBar: AppBar(
+                  backgroundColor: Colors.transparent,
+                  title: Center(
+                    child: ButtonsTabBar(
+                      duration: 0,
+                      buttonMargin: .symmetric(vertical: 6, horizontal: 4),
+                      splashColor: Colors.transparent,
+                      backgroundColor: Colors.transparent,
+                      unselectedBackgroundColor: context.isDark
+                          ? ThemingColors.lightGrey.withAlpha((0.15 * 255).toInt())
+                          : ThemingColors.darkGrey.withAlpha((0.09 * 255).toInt()),
+                      contentPadding: .symmetric(horizontal: 15),
+                      radius: 50,
+                      borderWidth: 3,
+                      borderColor: ThemingColors.primaryColor.withAlpha(
+                        (0.3 * 255).toInt(),
+                      ),
+                      unselectedBorderColor: Colors.transparent,
+                      labelStyle: TextStyle(
+                        fontSize: context.locale.languageCode == "ar" ? 15 : 13,
+                        color: ThemingColors.primaryColor,
+                        fontWeight: .bold,
+                      ),
+                      unselectedLabelStyle: TextStyle(
+                        fontSize: context.locale.languageCode == "ar" ? 15 : 13,
+                        color: context.isDark
+                            ? ThemingColors.white.withAlpha((0.4 * 255).toInt())
+                            : ThemingColors.darkGrey.withAlpha((0.5 * 255).toInt()),
+                      ),
+                      tabs: [
+                        Tab(text: "settingsTab".tr()),
+                        Tab(text: "recordsTab".tr()),
+                        Tab(text: "storageTab".tr()),
+                      ],
                     ),
-                    unselectedLabelStyle: TextStyle(
-                      fontSize: context.locale.languageCode=="ar"? 15:13,
-                      color: context.isDark
-                          ? ThemingColors.white.withAlpha((0.4 * 255).toInt())
-                          : ThemingColors.darkGrey.withAlpha((0.5 * 255).toInt()),
-                    ),
-                    tabs: [
-                      Tab(text: "settingsTab".tr()),
-                      Tab(text: "recordsTab".tr()),
-                      Tab(text: "storageTab".tr()),
-                    ],
                   ),
                 ),
-              ),
-              body: TabBarView(
-                children: [
-                  SettingsTabScreen(),
-                  StatusTabScreen(),
-                  StorageTabScreen(),
-                ],
+                body: TabBarView(
+                  children: [
+                    SettingsTabScreen(),
+                    StatusTabScreen(),
+                    StorageTabScreen(),
+                  ],
+                ),
               ),
             ),
           );

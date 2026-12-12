@@ -6,6 +6,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 typedef PagerOption = ({String id, String label});
+typedef PagerTitleBuilder =
+Widget Function(BuildContext context, int index, ValueChanged<int> onSelect);
 
 class _PagerDragState {
   final double offset;
@@ -251,6 +253,9 @@ class SwipePager extends StatelessWidget {
   final bool expandChild;
   final bool floatingIndicator;
   final double floatingTopOffset;
+  final bool showArrows;
+  final bool showDots;
+  final PagerTitleBuilder? titleBuilder;
 
   const SwipePager({
     required this.options,
@@ -263,6 +268,9 @@ class SwipePager extends StatelessWidget {
     this.expandChild = false,
     this.floatingIndicator = false,
     this.floatingTopOffset = 0,
+    this.showArrows = true,
+    this.showDots = true,
+    this.titleBuilder,
     super.key,
   });
 
@@ -277,20 +285,18 @@ class SwipePager extends StatelessWidget {
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
     final double width = MediaQuery.of(context).size.width;
     final double indicatorWidth = width * 0.5;
-    final double dotsMaxWidth =
-        (floatingIndicator ? indicatorWidth - 10 : indicatorWidth) -
-            _PagerArrow.slot * 2;
     final bool hasNext = index + 1 < options.length;
     final bool hasPrevious = index - 1 >= 0;
     final bool canLeft = isRtl ? hasPrevious : hasNext;
     final bool canRight = isRtl ? hasNext : hasPrevious;
-
+    final double dotsMaxWidth =
+        (floatingIndicator ? indicatorWidth - 10 : indicatorWidth) -
+            (showArrows ? _PagerArrow.slot * 2 : 0);
     return BlocProvider(
       create: (_) => _PagerDragCubit(),
       child: Builder(
         builder: (context) {
           final dragCubit = context.read<_PagerDragCubit>();
-
           Future<void> slideTo(int target) async {
             if (dragCubit.busy ||
                 target == index ||
@@ -335,8 +341,12 @@ class SwipePager extends StatelessWidget {
             },
           );
 
-          final Widget label = Padding(
-            padding: EdgeInsets.symmetric(vertical: floatingIndicator ? 4 : 10),
+          final Widget label = titleBuilder != null
+              ? titleBuilder!(context, index, (target) => slideTo(target))
+              : Padding(
+            padding: EdgeInsets.symmetric(
+              vertical: floatingIndicator ? 4 : 10,
+            ),
             child: Text(
               options[index].label,
               maxLines: 1,
@@ -358,11 +368,12 @@ class SwipePager extends StatelessWidget {
               mainAxisSize: MainAxisSize.max,
               textDirection: TextDirection.ltr,
               children: [
-                _PagerArrow(
-                  icon: Icons.arrow_back_ios,
-                  enabled: enabled && hasPrevious,
-                  onTap: () => slideTo(index - 1),
-                ),
+                if (showArrows)
+                  _PagerArrow(
+                    icon: Icons.arrow_back_ios,
+                    enabled: enabled && hasPrevious,
+                    onTap: () => slideTo(index - 1),
+                  ),
                 Expanded(
                   child: _PagerDots(
                     count: options.length,
@@ -375,18 +386,21 @@ class SwipePager extends StatelessWidget {
                     maxWidth: dotsMaxWidth,
                   ),
                 ),
-                _PagerArrow(
-                  icon: Icons.arrow_forward_ios,
-                  enabled: enabled && hasNext,
-                  onTap: () => slideTo(index + 1),
-                ),
+                if (showArrows)
+                  _PagerArrow(
+                    icon: Icons.arrow_forward_ios,
+                    enabled: enabled && hasNext,
+                    onTap: () => slideTo(index + 1),
+                  ),
               ],
             ),
           );
 
           final Widget indicatorColumn = Column(
             mainAxisSize: MainAxisSize.min,
-            children: storage ? [label, dots] : [dots, label],
+            children: storage
+                ? [label, if (showDots) dots]
+                : [if (showDots) dots, label],
           );
 
           final Widget indicator = AnimatedSize(

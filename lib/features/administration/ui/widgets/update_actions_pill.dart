@@ -17,6 +17,7 @@ class UpdateActionsPill extends StatelessWidget {
     this.compact = false,
     super.key,
   });
+  static const double slotHeight = 32;
 
   @override
   Widget build(BuildContext context) {

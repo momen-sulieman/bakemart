@@ -6,6 +6,7 @@ import 'package:bakemart/core/shared/models/payroll_model.dart';
 import 'package:bakemart/core/shared/models/product_model.dart';
 import 'package:bakemart/core/shared/models/staff_model.dart';
 import 'package:collection/collection.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../../../../../core/shared/models/storage_model.dart';
@@ -63,6 +64,103 @@ class SettingsCubit extends Cubit<SettingsState> {
   bool branchNameExists=false;
   double newBranchLat = 0;
   double newBranchLng = 0;
+  final Map<String, TextEditingController> branchNameControllers = {};
+  bool isRenamingBranch = false;
+
+  TextEditingController branchNameController(BakeryModel branch) {
+    return branchNameControllers.putIfAbsent(
+      branch.branchId,
+          () => TextEditingController(text: branch.branchName),
+    );
+  }
+
+  void _syncBranchNameControllers() {
+    for (final branch in bakeries) {
+      final controller = branchNameControllers[branch.branchId];
+      if (controller == null) {
+        branchNameControllers[branch.branchId] = TextEditingController(
+          text: branch.branchName,
+        );
+      } else if (controller.text != branch.branchName) {
+        controller.text = branch.branchName;
+      }
+    }
+  }
+
+  String _branchNameText(BakeryModel branch) {
+    return (branchNameControllers[branch.branchId]?.text ?? branch.branchName)
+        .trim();
+  }
+
+  bool isBranchNameDuplicate(BakeryModel branch) {
+    final String name = _branchNameText(branch).toLowerCase();
+    return bakeries.any(
+          (other) =>
+      other.branchId != branch.branchId &&
+          _branchNameText(other).toLowerCase() == name,
+    );
+  }
+
+  bool get canSaveBranches {
+    return bakeries.every(
+          (branch) =>
+      _branchNameText(branch).isNotEmpty && !isBranchNameDuplicate(branch),
+    );
+  }
+
+  void branchNameEdited() {
+    _emitSuccess();
+  }
+
+  Future<bool> saveBranchesEdit() async {
+    if (isRenamingBranch || isDeletingBranch || !canSaveBranches) return false;
+    final List<BakeryModel> changed = bakeries
+        .where((branch) => _branchNameText(branch) != branch.branchName)
+        .toList();
+    if (changed.isEmpty) {
+      isBranchesEditing = false;
+      isBranchesChanged = false;
+      _emitSuccess();
+      return true;
+    }
+    isRenamingBranch = true;
+    _emitSuccess();
+    bool allSucceeded = true;
+    for (final branch in changed) {
+      final result = await _repo.changeBranchName(
+        bakeryId: branch.bakeryId,
+        branchId: branch.branchId,
+        name: _branchNameText(branch),
+      );
+      if (result is! SuccessResponse<bool>) {
+        allSucceeded = false;
+        break;
+      }
+    }
+    await _bakeryTabCubit.loadBakeryData(withEmit: false);
+    await _bakeryTabCubit.loadAll();
+    await getSettings();
+    isRenamingBranch = false;
+    if (allSucceeded) {
+      isBranchesEditing = false;
+      isBranchesChanged = false;
+    }
+    _emitSuccess();
+    return allSucceeded;
+  }
+
+  void branchesEditingMode(bool editing) {
+    isBranchesEditing = editing;
+    if (editing) _syncBranchNameControllers();
+    _emitSuccess();
+  }
+
+  void branchesCancelEditing() {
+    isBranchesChanged = false;
+    isBranchesEditing = false;
+    _syncBranchNameControllers();
+    _emitSuccess();
+  }
 
   List<String> getBranchNames() {
     return bakeries.map((bakery) => bakery.branchName).toList();
@@ -214,11 +312,6 @@ class SettingsCubit extends Cubit<SettingsState> {
     _emitSuccess();
   }
 
-  void branchesEditingMode(bool editing) {
-    isBranchesEditing = editing;
-    _emitSuccess();
-  }
-
   void payrollCancelEditing() {
     editablePayrolls = payrolls;
     isPayrollChanged = false;
@@ -232,12 +325,6 @@ class SettingsCubit extends Cubit<SettingsState> {
     isProductsChanged = false;
     isProductsEditing = false;
     changedProductPictures.clear();
-    _emitSuccess();
-  }
-
-  void branchesCancelEditing() {
-    isBranchesChanged = false;
-    isBranchesEditing = false;
     _emitSuccess();
   }
 
@@ -409,6 +496,7 @@ class SettingsCubit extends Cubit<SettingsState> {
     staff = _bakeryTabCubit.staff;
     products = _bakeryTabCubit.products;
     editableProducts = _bakeryTabCubit.products;
+    _syncBranchNameControllers();
     _emitSuccess();
   }
 
@@ -526,5 +614,13 @@ class SettingsCubit extends Cubit<SettingsState> {
       _emitSuccess();
     }
     return addingResult;
+  }
+  @override
+  Future<void> close() {
+    for (final controller in branchNameControllers.values) {
+      controller.dispose();
+    }
+    branchNameControllers.clear();
+    return super.close();
   }
 }

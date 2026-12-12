@@ -9,6 +9,7 @@ import 'package:bakemart/features/home/tabs/work_tab/tabs/worker_tab/logic/produ
 import 'package:bakemart/features/home/tabs/work_tab/tabs/worker_tab/logic/window_sales_cubit/quantities_counter_cubit.dart';
 import 'package:bakemart/features/home/tabs/work_tab/tabs/worker_tab/logic/window_sales_cubit/window_sales_cubit.dart';
 import 'package:bakemart/features/home/tabs/work_tab/tabs/worker_tab/logic/worker_cubit/worker_cubit.dart';
+import 'package:bakemart/features/home/tabs/work_tab/tabs/worker_tab/ui/widgets/add_worker_dialog.dart';
 import 'package:bakemart/features/home/tabs/work_tab/tabs/worker_tab/ui/widgets/delivery_man_orders_screen.dart';
 import 'package:bakemart/features/home/tabs/work_tab/tabs/worker_tab/ui/widgets/expenses_tile.dart';
 import 'package:bakemart/features/home/tabs/work_tab/tabs/worker_tab/ui/widgets/recipe_dialog.dart';
@@ -19,7 +20,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:loading_animation_widget/loading_animation_widget.dart';
 import 'package:qr_flutter/qr_flutter.dart';
-import 'package:wheel_picker/wheel_picker.dart';
 
 import '../../../../../../../core/dependency_injection/dependency_injection.dart';
 import '../../../../../../../core/shared/models/payroll_model.dart';
@@ -51,6 +51,29 @@ class WorkerTabScreen extends StatelessWidget {
     return allStaff
         .where((staff) => !addedWorkerIds.contains(staff.workerId))
         .toList();
+  }
+
+  void _openAddWorkerDialog(
+    BuildContext context, {
+    required ProductionCubit productionCubit,
+    required WorkerCubit workerCubit,
+    required List<String> roles,
+  }) {
+    final List<StaffModel> available = getTheRestOfStaff(
+      addedStaff: productionCubit.workersSheet,
+      allStaff: workerCubit.staff ?? [],
+    );
+    if (available.isEmpty || roles.isEmpty) return;
+    showDialog(
+      context: context,
+      barrierColor: Colors.transparent,
+      builder: (_) => AddWorkerDialog(
+        staff: available,
+        roles: roles,
+        onAdd: (worker) =>
+            productionCubit.addWorkerToWorkersSheet(newWorker: worker),
+      ),
+    );
   }
 
   List<String> getActiveRoles(PayrollModel? payroll) {
@@ -86,6 +109,8 @@ class WorkerTabScreen extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
+        Icon(Icons.circle,size: 5,),
+        SizedBox(width: 10,),
         Expanded(
           child: Text(
             label,
@@ -112,11 +137,11 @@ class WorkerTabScreen extends StatelessWidget {
               border: InputBorder.none,
               contentPadding: const EdgeInsets.symmetric(vertical: 2),
               focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(5),
+                borderRadius: BorderRadius.circular(10),
                 borderSide: BorderSide(color: borderColor, width: 0.1),
               ),
               enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(5),
+                borderRadius: BorderRadius.circular(10),
                 borderSide: BorderSide(color: borderColor, width: 0.1),
               ),
               errorBorder: InputBorder.none,
@@ -131,22 +156,14 @@ class WorkerTabScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    TextEditingController numberOfBatchesController = TextEditingController();
+    // TextEditingController numberOfBatchesController = TextEditingController();
     TextEditingController manufacturingWasteController = TextEditingController(
       text: "0",
     );
-    TextEditingController treysPerSackController = TextEditingController();
-    TextEditingController productPerTreyController = TextEditingController();
-    TextEditingController workerNumberOfBatchesController =
+    TextEditingController numberOfTreys = TextEditingController();
+    TextEditingController peicePerTreyController = TextEditingController();
         TextEditingController(text: "0");
     final cubit = context.read<WorkerCubit>();
-    List<StaffModel> workersToAdd = [];
-    StaffModel workerToAdd = StaffModel(
-      workerName: "",
-      workerId: "",
-      bakeryId: "",
-      branchId: "",
-    );
     final double screenHeight = MediaQuery.of(context).size.height;
     return Scaffold(
       extendBody: true,
@@ -653,9 +670,6 @@ class WorkerTabScreen extends StatelessWidget {
                     final productionCubit = context.read<ProductionCubit>();
                     final dailyPayment = cubit.payrollMethod;
                     final roles = getActiveRoles(cubit.payroll);
-                    String role = roles.isNotEmpty
-                        ? (roles.length > 2 ? roles[1] : roles[0])
-                        : "";
                     return Column(
                       children: [
                         Theme(
@@ -770,32 +784,18 @@ class WorkerTabScreen extends StatelessWidget {
                                         );
                                         return value != null && value > 0;
                                       }
-
                                       void validateProductionForm() {
                                         productionCubit.setInputValidity(
-                                          isPositive(
-                                                numberOfBatchesController,
-                                              ) &&
-                                              isPositive(
-                                                treysPerSackController,
-                                              ) &&
-                                              isPositive(
-                                                productPerTreyController,
-                                              ),
+                                          isPositive(numberOfTreys) &&
+                                              isPositive(peicePerTreyController),
                                         );
                                       }
-
-                                      numberOfBatchesController.clear();
+                                      numberOfTreys.clear();
                                       manufacturingWasteController.text = "0";
-                                      treysPerSackController.text =
-                                          product.treysPerSack?.toString() ??
-                                          '';
-                                      productPerTreyController.text =
-                                          product.productPerTrey?.toString() ??
-                                          '';
-                                      productionCubit.setInputValidity(false);
+                                      peicePerTreyController.text = product.productPerTrey?.toString() ?? '';
                                       productionCubit.setAddingWorker(false);
                                       productionCubit.emptyWorkersSheet();
+                                      validateProductionForm();
                                       productionCubit.setRecipe(false);
                                       productionCubit.prepareRecipe(
                                         product: product,
@@ -829,8 +829,8 @@ class WorkerTabScreen extends StatelessWidget {
                                               child: SingleChildScrollView(
                                                 child: BackdropFilter(
                                                   filter: .blur(
-                                                    sigmaY: 4,
-                                                    sigmaX: 4,
+                                                    sigmaY:context.isDark? 10:20,
+                                                    sigmaX: context.isDark? 10:20,
                                                   ),
                                                   child: BlocProvider.value(
                                                     value: context
@@ -855,43 +855,43 @@ class WorkerTabScreen extends StatelessWidget {
                                                                         bottom:
                                                                             40,
                                                                         left:
-                                                                            20,
+                                                                            15,
                                                                         right:
-                                                                            20,
+                                                                            15,
                                                                       ),
                                                                   decoration: BoxDecoration(
                                                                     borderRadius:
                                                                         .circular(
-                                                                          20,
+                                                                          70,
                                                                         ),
                                                                     border: Border(
                                                                       top: BorderSide(
                                                                         color:
                                                                             context.isDark
                                                                             ? Colors.greenAccent.withAlpha(
-                                                                                (0.2 *
+                                                                                (0.15 *
                                                                                         255)
                                                                                     .toInt(),
                                                                               )
                                                                             : Colors.greenAccent.withAlpha(
-                                                                                (0.4 *
+                                                                                (0.3 *
                                                                                         255)
                                                                                     .toInt(),
                                                                               ),
                                                                         width:
-                                                                            4,
+                                                                            6,
                                                                       ),
                                                                     ),
                                                                     color:
                                                                         context
                                                                             .isDark
                                                                         ? ThemingColors.black.withAlpha(
-                                                                            (0.2 *
+                                                                            (0.1 *
                                                                                     255)
                                                                                 .toInt(),
                                                                           )
-                                                                        : ThemingColors.white.withAlpha(
-                                                                            (0.6 *
+                                                                        : ThemingColors.black.withAlpha(
+                                                                            (0.04 *
                                                                                     255)
                                                                                 .toInt(),
                                                                           ),
@@ -902,14 +902,16 @@ class WorkerTabScreen extends StatelessWidget {
                                                                     children: [
                                                                       Container(
                                                                         width:
-                                                                            70,
+                                                                            40,
                                                                         margin: .symmetric(
                                                                           vertical:
-                                                                              15,
+                                                                              20,
                                                                         ),
                                                                         padding: .only(
                                                                           top:
-                                                                              5,
+                                                                              context.isDark
+                                                                              ? 2
+                                                                              : 3,
                                                                         ),
                                                                         decoration: BoxDecoration(
                                                                           borderRadius: .circular(
@@ -918,15 +920,11 @@ class WorkerTabScreen extends StatelessWidget {
                                                                           color:
                                                                               context.isDark
                                                                               ? Colors.greenAccent.withAlpha(
-                                                                                  (0.2 *
+                                                                                  (0.3 *
                                                                                           255)
                                                                                       .toInt(),
                                                                                 )
-                                                                              : Colors.greenAccent.withAlpha(
-                                                                                  (0.4 *
-                                                                                          255)
-                                                                                      .toInt(),
-                                                                                ),
+                                                                              : Colors.greenAccent,
                                                                         ),
                                                                       ),
                                                                       CircleAvatar(
@@ -970,29 +968,6 @@ class WorkerTabScreen extends StatelessWidget {
                                                                         height:
                                                                             10,
                                                                       ),
-                                                                      SizedBox(
-                                                                        width:
-                                                                            .infinity,
-                                                                        child: GlassCard(
-                                                                          margin:
-                                                                              .zero,
-                                                                          radius:
-                                                                              10,
-                                                                          otherRadius:
-                                                                              10,
-                                                                          padding: .symmetric(
-                                                                            horizontal:
-                                                                                20,
-                                                                            vertical:
-                                                                                5,
-                                                                          ),
-                                                                          green:
-                                                                              true,
-                                                                          child: Text(
-                                                                            "productionData".tr(),
-                                                                          ),
-                                                                        ),
-                                                                      ),
                                                                       Container(
                                                                         width: double
                                                                             .infinity,
@@ -1000,675 +975,227 @@ class WorkerTabScreen extends StatelessWidget {
                                                                             .all(
                                                                               15,
                                                                             ),
-                                                                        padding: .symmetric(
-                                                                          horizontal:
-                                                                              15,
-                                                                          vertical:
-                                                                              15,
-                                                                        ),
                                                                         decoration: BoxDecoration(
                                                                           borderRadius: BorderRadius.circular(
-                                                                            15,
+                                                                            30,
                                                                           ),
                                                                           color:
                                                                               context.isDark
                                                                               ? ThemingColors.black.withAlpha(
-                                                                                  (0.6 *
+                                                                                  (0.7 *
                                                                                           255)
                                                                                       .toInt(),
                                                                                 )
                                                                               : ThemingColors.white.withAlpha(
-                                                                                  (0.6 *
+                                                                                  (0.7 *
                                                                                           255)
                                                                                       .toInt(),
                                                                                 ),
                                                                           border: .all(
                                                                             width:
-                                                                                0.3,
+                                                                                1,
                                                                             color:
                                                                                 context.isDark
                                                                                 ? ThemingColors.white.withAlpha(
-                                                                                    (0.4 *
+                                                                                    (0.2 *
                                                                                             255)
                                                                                         .toInt(),
                                                                                   )
                                                                                 : ThemingColors.black.withAlpha(
-                                                                                    (0.5 *
+                                                                                    (0.2 *
                                                                                             255)
                                                                                         .toInt(),
                                                                                   ),
                                                                           ),
                                                                         ),
                                                                         child: Column(
+                                                                          crossAxisAlignment:
+                                                                              .start,
                                                                           children: [
-                                                                            _numberRow(
-                                                                              context,
-                                                                              label: "numberOfSacks".tr(),
-                                                                              controller: numberOfBatchesController,
-                                                                              onTap: () {
-                                                                                numberOfBatchesController.text = "";
-                                                                                productionCubit.setInputValidity(
-                                                                                  false,
-                                                                                );
-                                                                              },
-                                                                              onChanged:
-                                                                                  (
-                                                                                    _,
-                                                                                  ) => validateProductionForm(),
+                                                                            GlassCard(
+                                                                              margin: .zero,
+                                                                              padding: .symmetric(
+                                                                                horizontal: 20,
+                                                                                vertical: 5,
+                                                                              ),
+                                                                              responsive: true,
+                                                                              green: productionCubit.formInputValidity,
+                                                                              orange: !productionCubit.formInputValidity,
+                                                                              child: Text(
+                                                                                "productionData".tr(),
+                                                                              ),
                                                                             ),
-                                                                            const SizedBox(
-                                                                              height: 10,
-                                                                            ),
-                                                                            _numberRow(
-                                                                              context,
-                                                                              label: "manufacturingWaste".tr(),
-                                                                              controller: manufacturingWasteController,
-                                                                              onTap: () => manufacturingWasteController.text = "",
-                                                                            ),
-                                                                            const SizedBox(
-                                                                              height: 10,
-                                                                            ),
-                                                                            _numberRow(
-                                                                              context,
-                                                                              label: "treysPerSack".tr(),
-                                                                              controller: treysPerSackController,
-                                                                              onTap: () {
-                                                                                treysPerSackController.text = "";
-                                                                                productionCubit.setInputValidity(
-                                                                                  false,
-                                                                                );
-                                                                              },
-                                                                              onChanged:
-                                                                                  (
-                                                                                    _,
-                                                                                  ) => validateProductionForm(),
-                                                                            ),
-                                                                            const SizedBox(
-                                                                              height: 10,
-                                                                            ),
-                                                                            _numberRow(
-                                                                              context,
-                                                                              label: "productPerTrey".tr(),
-                                                                              controller: productPerTreyController,
-                                                                              onTap: () {
-                                                                                productPerTreyController.text = "";
-                                                                                productionCubit.setInputValidity(
-                                                                                  false,
-                                                                                );
-                                                                              },
-                                                                              onChanged:
-                                                                                  (
-                                                                                    _,
-                                                                                  ) => validateProductionForm(),
+                                                                            Padding(
+                                                                              padding: const EdgeInsets.all(
+                                                                                15,
+                                                                              ),
+                                                                              child: Column(
+                                                                                children: [
+                                                                                  _numberRow(
+                                                                                    context,
+                                                                                    label: "manufacturingWaste".tr(),
+                                                                                    controller: manufacturingWasteController,
+                                                                                    onTap: () => manufacturingWasteController.text = "",
+                                                                                  ),
+                                                                                  const SizedBox(
+                                                                                    height: 10,
+                                                                                  ),
+                                                                                  _numberRow(
+                                                                                    context,
+                                                                                    label: "numberOfTreys".tr(),
+                                                                                    controller: numberOfTreys,
+                                                                                    onTap: () {
+                                                                                      numberOfTreys.text = "";
+                                                                                      productionCubit.setInputValidity(
+                                                                                        false,
+                                                                                      );
+                                                                                    },
+                                                                                    onChanged:
+                                                                                        (
+                                                                                          _,
+                                                                                        ) => validateProductionForm(),
+                                                                                  ),
+                                                                                  const SizedBox(
+                                                                                    height: 10,
+                                                                                  ),
+                                                                                  _numberRow(
+                                                                                    context,
+                                                                                    label: "peicePerTrey".tr(),
+                                                                                    controller: peicePerTreyController,
+                                                                                    onTap: () {
+                                                                                      peicePerTreyController.text = "";
+                                                                                      productionCubit.setInputValidity(
+                                                                                        false,
+                                                                                      );
+                                                                                    },
+                                                                                    onChanged:
+                                                                                        (
+                                                                                          _,
+                                                                                        ) => validateProductionForm(),
+                                                                                  ),
+                                                                                ],
+                                                                              ),
                                                                             ),
                                                                           ],
                                                                         ),
                                                                       ),
-                                                                      if (dailyPayment)
-                                                                        SizedBox(
-                                                                          height:
-                                                                              40,
-                                                                        ),
-                                                                      if (!dailyPayment)
+                                                                      if (!dailyPayment) ...[
                                                                         Column(
                                                                           children: [
-                                                                            GlassCard(
-                                                                              margin: .zero,
-                                                                              padding: .zero,
-                                                                              green: true,
-                                                                              radius: 10,
-                                                                              otherRadius: 10,
-                                                                              child: Row(
-                                                                                mainAxisAlignment: .spaceBetween,
-                                                                                children: [
-                                                                                  Padding(
-                                                                                    padding: .symmetric(
-                                                                                      horizontal: 20,
-                                                                                      vertical: 10,
-                                                                                    ),
-                                                                                    child: Text(
-                                                                                      "productionWorkers".tr(),
-                                                                                    ),
-                                                                                  ),
-                                                                                  productionCubit.addingWorker
-                                                                                      ? Container(
-                                                                                          margin: .symmetric(
-                                                                                            horizontal: 20,
-                                                                                          ),
-                                                                                          padding: .symmetric(
-                                                                                            horizontal: productionCubit.workerInputValidity
-                                                                                                ? 15
-                                                                                                : 5,
-                                                                                            vertical: 5,
-                                                                                          ),
-                                                                                          decoration: BoxDecoration(
-                                                                                            borderRadius: .circular(
-                                                                                              50,
-                                                                                            ),
-                                                                                            border: Border.all(
-                                                                                              color: context.isDark
-                                                                                                  ? Colors.white.withAlpha(
-                                                                                                      (0.2 *
-                                                                                                              255)
-                                                                                                          .toInt(),
-                                                                                                    )
-                                                                                                  : ThemingColors.black.withAlpha(
-                                                                                                      (0.2 *
-                                                                                                              255)
-                                                                                                          .toInt(),
-                                                                                                    ),
-                                                                                              width: 0.7,
-                                                                                            ),
-                                                                                            boxShadow: [
-                                                                                              BoxShadow(
-                                                                                                color: context.isDark
-                                                                                                    ? Colors.white.withAlpha(
-                                                                                                        (0.1 *
-                                                                                                                255)
-                                                                                                            .toInt(),
-                                                                                                      )
-                                                                                                    : Colors.black.withAlpha(
-                                                                                                        (0.1 *
-                                                                                                                255)
-                                                                                                            .toInt(),
-                                                                                                      ),
-                                                                                                blurRadius: 10,
-                                                                                                spreadRadius: -2,
-                                                                                                offset: Offset(
-                                                                                                  5,
-                                                                                                  -5,
-                                                                                                ),
-                                                                                              ),
-                                                                                              BoxShadow(
-                                                                                                color: context.isDark
-                                                                                                    ? Colors.black.withAlpha(
-                                                                                                        (0.4 *
-                                                                                                                255)
-                                                                                                            .toInt(),
-                                                                                                      )
-                                                                                                    : Colors.white.withAlpha(
-                                                                                                        (0.4 *
-                                                                                                                255)
-                                                                                                            .toInt(),
-                                                                                                      ),
-                                                                                                blurRadius: 20,
-                                                                                                spreadRadius: 2,
-                                                                                                offset: Offset(
-                                                                                                  15,
-                                                                                                  8,
-                                                                                                ),
-                                                                                              ),
-                                                                                            ],
-                                                                                          ),
-                                                                                          child: Row(
-                                                                                            children: [
-                                                                                              InkWell(
-                                                                                                hoverColor: Colors.transparent,
-                                                                                                splashColor: Colors.transparent,
-                                                                                                highlightColor: Colors.transparent,
-                                                                                                onTap: () {
-                                                                                                  productionCubit.setAddingWorker(
-                                                                                                    false,
-                                                                                                  );
-                                                                                                },
-                                                                                                child: Icon(
-                                                                                                  Icons.close,
-                                                                                                  size: 18,
-                                                                                                  color: Colors.redAccent,
-                                                                                                ),
-                                                                                              ),
-                                                                                              if (productionCubit.workerInputValidity)
-                                                                                                SizedBox(
-                                                                                                  height: 17,
-                                                                                                  width: 35,
-                                                                                                  child: Center(
-                                                                                                    child: Container(
-                                                                                                      width: 1,
-                                                                                                      color: context.isDark
-                                                                                                          ? ThemingColors.white.withAlpha(
-                                                                                                              (0.4 *
-                                                                                                                      255)
-                                                                                                                  .toInt(),
-                                                                                                            )
-                                                                                                          : ThemingColors.black.withAlpha(
-                                                                                                              (0.2 *
-                                                                                                                      255)
-                                                                                                                  .toInt(),
-                                                                                                            ),
-                                                                                                    ),
-                                                                                                  ),
-                                                                                                ),
-                                                                                              if (productionCubit.workerInputValidity)
-                                                                                                InkWell(
-                                                                                                  hoverColor: Colors.transparent,
-                                                                                                  splashColor: Colors.transparent,
-                                                                                                  highlightColor: Colors.transparent,
-                                                                                                  onTap: () {
-                                                                                                    ShiftModel newWorker = ShiftModel(
-                                                                                                      bakeryId: workerToAdd.bakeryId,
-                                                                                                      workerId: workerToAdd.workerId,
-                                                                                                      branchId: workerToAdd.branchId,
-                                                                                                      workerName: workerToAdd.workerName,
-                                                                                                      wage: 0,
-                                                                                                      role: [
-                                                                                                        role,
-                                                                                                      ],
-                                                                                                      numberOfBatches: [
-                                                                                                        int.tryParse(
-                                                                                                              workerNumberOfBatchesController.text.toEnglishDigits(),
-                                                                                                            ) ??
-                                                                                                            0,
-                                                                                                      ],
-                                                                                                      date: DateTime.now(),
-                                                                                                    );
-                                                                                                    productionCubit.addWorkerToWorkersSheet(
-                                                                                                      newWorker: newWorker,
-                                                                                                    );
-                                                                                                    productionCubit.setAddingWorker(
-                                                                                                      false,
-                                                                                                    );
-                                                                                                    productionCubit.setWorkerInputValidity(
-                                                                                                      false,
-                                                                                                    );
-                                                                                                    workerNumberOfBatchesController.text = 0.toString();
-                                                                                                  },
-                                                                                                  child: SizedBox(
-                                                                                                    width: 18,
-                                                                                                    child: Icon(
-                                                                                                      Icons.done,
-                                                                                                      size: 18,
-                                                                                                      color: Colors.green,
-                                                                                                    ),
-                                                                                                  ),
-                                                                                                ),
-                                                                                            ],
-                                                                                          ),
-                                                                                        )
-                                                                                      : Padding(
-                                                                                          padding: .symmetric(
-                                                                                            horizontal: 25,
-                                                                                          ),
-                                                                                          child: InkWell(
-                                                                                            hoverColor: Colors.transparent,
-                                                                                            splashColor: Colors.transparent,
-                                                                                            highlightColor: Colors.transparent,
-                                                                                            onTap: () {
-                                                                                              workersToAdd = getTheRestOfStaff(
-                                                                                                addedStaff: productionCubit.workersSheet,
-                                                                                                allStaff: cubit.staff!,
-                                                                                              );
-                                                                                              workerToAdd =
-                                                                                                  workersToAdd[workersToAdd.length >
-                                                                                                          3
-                                                                                                      ? 1
-                                                                                                      : 0];
-                                                                                              productionCubit.setAddingWorker(
-                                                                                                true,
-                                                                                              );
-                                                                                            },
-                                                                                            child: SizedBox(
-                                                                                              child: Icon(
-                                                                                                Icons.add,
-                                                                                                size: 20,
-                                                                                                color: ThemingColors.primaryColor,
-                                                                                              ),
-                                                                                            ),
-                                                                                          ),
-                                                                                        ),
-                                                                                ],
-                                                                              ),
-                                                                            ),
-                                                                            if (productionCubit.addingWorker)
-                                                                              Container(
-                                                                                width: double.infinity,
-                                                                                height: 100,
-                                                                                margin: .only(
-                                                                                  right: 15,
-                                                                                  left: 15,
-                                                                                  top: 15,
-                                                                                ),
-                                                                                padding:
-                                                                                    context.locale.languageCode ==
-                                                                                        "ar"
-                                                                                    ? .only(
-                                                                                        left: 10,
-                                                                                      )
-                                                                                    : .only(
-                                                                                        right: 10,
-                                                                                      ),
-                                                                                decoration: BoxDecoration(
-                                                                                  borderRadius: BorderRadius.circular(
-                                                                                    15,
-                                                                                  ),
-                                                                                  color: context.isDark
-                                                                                      ? ThemingColors.black.withAlpha(
-                                                                                          (0.6 *
-                                                                                                  255)
-                                                                                              .toInt(),
-                                                                                        )
-                                                                                      : ThemingColors.white.withAlpha(
-                                                                                          (0.6 *
-                                                                                                  255)
-                                                                                              .toInt(),
-                                                                                        ),
-                                                                                  border: .all(
-                                                                                    width: 0.3,
-                                                                                    color: context.isDark
-                                                                                        ? ThemingColors.white.withAlpha(
-                                                                                            (0.4 *
-                                                                                                    255)
-                                                                                                .toInt(),
-                                                                                          )
-                                                                                        : ThemingColors.black.withAlpha(
-                                                                                            (0.5 *
-                                                                                                    255)
-                                                                                                .toInt(),
-                                                                                          ),
-                                                                                  ),
-                                                                                ),
-                                                                                child: Row(
-                                                                                  children: [
-                                                                                    SizedBox(
-                                                                                      width: 170,
-                                                                                      height: 100,
-                                                                                      child: Row(
-                                                                                        mainAxisAlignment: .spaceBetween,
-                                                                                        children: [
-                                                                                          Icon(
-                                                                                            Icons.arrow_right,
-                                                                                            size: 22,
-                                                                                            color: ThemingColors.primaryColor,
-                                                                                          ),
-                                                                                          Expanded(
-                                                                                            child: WheelPicker(
-                                                                                              controller: WheelPickerController(
-                                                                                                itemCount: workersToAdd.length,
-                                                                                                initialIndex:
-                                                                                                    workersToAdd.length >
-                                                                                                        3
-                                                                                                    ? 1
-                                                                                                    : 0,
-                                                                                              ),
-                                                                                              looping: false,
-                                                                                              style: WheelPickerStyle(
-                                                                                                itemExtent: 33,
-                                                                                                surroundingOpacity: 0.2,
-                                                                                                diameterRatio: 10,
-                                                                                                magnification: 1,
-                                                                                              ),
-                                                                                              onIndexChanged:
-                                                                                                  (
-                                                                                                    index,
-                                                                                                    _,
-                                                                                                  ) {
-                                                                                                    workerToAdd = workersToAdd[index];
-                                                                                                  },
-                                                                                              builder:
-                                                                                                  (
-                                                                                                    context,
-                                                                                                    index,
-                                                                                                  ) {
-                                                                                                    return Center(
-                                                                                                      child: Row(
-                                                                                                        children: [
-                                                                                                          Padding(
-                                                                                                            padding:
-                                                                                                                context.locale.languageCode ==
-                                                                                                                    "ar"
-                                                                                                                ? .only(
-                                                                                                                    left: 10,
-                                                                                                                  )
-                                                                                                                : .only(
-                                                                                                                    right: 10,
-                                                                                                                  ),
-                                                                                                            child: CircleAvatar(
-                                                                                                              radius: 13,
-                                                                                                              backgroundColor: ThemingColors.primaryColor.withAlpha(
-                                                                                                                (0.3 *
-                                                                                                                        255)
-                                                                                                                    .toInt(),
-                                                                                                              ),
-                                                                                                            ),
-                                                                                                          ),
-                                                                                                          SizedBox(
-                                                                                                            width: 90,
-                                                                                                            child: Text(
-                                                                                                              workersToAdd[index].workerName,
-                                                                                                              maxLines: 1,
-                                                                                                              overflow: .ellipsis,
-                                                                                                              style: TextStyle(
-                                                                                                                fontSize: 12,
-                                                                                                              ),
-                                                                                                            ),
-                                                                                                          ),
-                                                                                                        ],
-                                                                                                      ),
-                                                                                                    );
-                                                                                                  },
-                                                                                            ),
-                                                                                          ),
-                                                                                          Icon(
-                                                                                            Icons.arrow_left,
-                                                                                            size: 22,
-                                                                                            color: ThemingColors.primaryColor,
-                                                                                          ),
-                                                                                        ],
-                                                                                      ),
-                                                                                    ),
-                                                                                    SizedBox(
-                                                                                      width: 105,
-                                                                                      height: 100,
-                                                                                      child: Row(
-                                                                                        mainAxisAlignment: .spaceBetween,
-                                                                                        children: [
-                                                                                          Icon(
-                                                                                            Icons.arrow_right,
-                                                                                            size: 20,
-                                                                                            color: ThemingColors.primaryColor,
-                                                                                          ),
-                                                                                          Expanded(
-                                                                                            child: WheelPicker(
-                                                                                              controller: WheelPickerController(
-                                                                                                itemCount: roles.length,
-                                                                                                initialIndex:
-                                                                                                    roles.length >
-                                                                                                        2
-                                                                                                    ? 1
-                                                                                                    : 0,
-                                                                                              ),
-                                                                                              looping: false,
-                                                                                              style: WheelPickerStyle(
-                                                                                                itemExtent: 33,
-                                                                                                surroundingOpacity: 0.2,
-                                                                                                diameterRatio: 10,
-                                                                                                magnification: 1,
-                                                                                              ),
-                                                                                              onIndexChanged:
-                                                                                                  (
-                                                                                                    index,
-                                                                                                    _,
-                                                                                                  ) {
-                                                                                                    role = roles[index];
-                                                                                                  },
-                                                                                              builder:
-                                                                                                  (
-                                                                                                    context,
-                                                                                                    index,
-                                                                                                  ) {
-                                                                                                    return Center(
-                                                                                                      child: Text(
-                                                                                                        roles[index],
-                                                                                                        style: TextStyle(
-                                                                                                          fontSize: 12,
-                                                                                                        ),
-                                                                                                      ),
-                                                                                                    );
-                                                                                                  },
-                                                                                            ),
-                                                                                          ),
-                                                                                          Icon(
-                                                                                            Icons.arrow_left,
-                                                                                            size: 20,
-                                                                                            color: ThemingColors.primaryColor,
-                                                                                          ),
-                                                                                        ],
-                                                                                      ),
-                                                                                    ),
-                                                                                    Spacer(),
-                                                                                    SizedBox(
-                                                                                      width: 40,
-                                                                                      child: TextFormField(
-                                                                                        controller: workerNumberOfBatchesController,
-                                                                                        keyboardType: TextInputType.number,
-                                                                                        textAlign: TextAlign.center,
-                                                                                        style: const TextStyle(
-                                                                                          fontSize: 13,
-                                                                                        ),
-                                                                                        onTap: () {
-                                                                                          workerNumberOfBatchesController.text = "";
-                                                                                          productionCubit.setWorkerInputValidity(
-                                                                                            false,
-                                                                                          );
-                                                                                        },
-                                                                                        onChanged:
-                                                                                            (
-                                                                                              text,
-                                                                                            ) {
-                                                                                              final input = int.tryParse(
-                                                                                                text.toEnglishDigits(),
-                                                                                              );
-                                                                                              final bool validInput =
-                                                                                                  input !=
-                                                                                                      null &&
-                                                                                                  input >
-                                                                                                      0;
-                                                                                              if (validInput) {
-                                                                                                productionCubit.setWorkerInputValidity(
-                                                                                                  true,
-                                                                                                );
-                                                                                              } else {
-                                                                                                productionCubit.setWorkerInputValidity(
-                                                                                                  false,
-                                                                                                );
-                                                                                              }
-                                                                                            },
-                                                                                        decoration: InputDecoration(
-                                                                                          border: InputBorder.none,
-                                                                                          contentPadding: .symmetric(
-                                                                                            vertical: 4,
-                                                                                          ),
-                                                                                          focusedBorder: OutlineInputBorder(
-                                                                                            borderRadius: BorderRadius.circular(
-                                                                                              5,
-                                                                                            ),
-                                                                                            borderSide: const BorderSide(
-                                                                                              color: ThemingColors.primaryColor,
-                                                                                              width: 0.15,
-                                                                                            ),
-                                                                                          ),
-                                                                                          enabledBorder: OutlineInputBorder(
-                                                                                            borderRadius: BorderRadius.circular(
-                                                                                              5,
-                                                                                            ),
-                                                                                            borderSide: const BorderSide(
-                                                                                              color: ThemingColors.primaryColor,
-                                                                                              width: 0.15,
-                                                                                            ),
-                                                                                          ),
-                                                                                          errorBorder: InputBorder.none,
-                                                                                          disabledBorder: InputBorder.none,
-                                                                                          isDense: true,
-                                                                                        ),
-                                                                                      ),
-                                                                                    ),
-                                                                                  ],
-                                                                                ),
-                                                                              ),
                                                                             Container(
                                                                               width: double.infinity,
-                                                                              height: 150,
-                                                                              margin: .only(
-                                                                                right: 15,
-                                                                                left: 15,
-                                                                                top: 15,
-                                                                                bottom: productionCubit.addingWorker
-                                                                                    ? 15
-                                                                                    : 130,
-                                                                              ),
-                                                                              padding: .symmetric(
-                                                                                horizontal: 10,
-                                                                                vertical: 13,
+                                                                              height: 180,
+                                                                              margin: .symmetric(
+                                                                                horizontal: 15,
                                                                               ),
                                                                               decoration: BoxDecoration(
                                                                                 borderRadius: BorderRadius.circular(
-                                                                                  15,
+                                                                                  30,
                                                                                 ),
                                                                                 color: context.isDark
                                                                                     ? ThemingColors.black.withAlpha(
-                                                                                        (0.6 *
+                                                                                        (0.7 *
                                                                                                 255)
                                                                                             .toInt(),
                                                                                       )
                                                                                     : ThemingColors.white.withAlpha(
-                                                                                        (0.6 *
+                                                                                        (0.7 *
                                                                                                 255)
                                                                                             .toInt(),
                                                                                       ),
                                                                                 border: .all(
-                                                                                  width: 0.3,
+                                                                                  width: 1,
                                                                                   color: context.isDark
                                                                                       ? ThemingColors.white.withAlpha(
-                                                                                          (0.4 *
+                                                                                          (0.2 *
                                                                                                   255)
                                                                                               .toInt(),
                                                                                         )
                                                                                       : ThemingColors.black.withAlpha(
-                                                                                          (0.5 *
+                                                                                          (0.2 *
                                                                                                   255)
                                                                                               .toInt(),
                                                                                         ),
                                                                                 ),
                                                                               ),
-                                                                              child: productionCubit.workersSheet.isEmpty
-                                                                                  ? productionCubit.addingWorker
-                                                                                        ? SizedBox()
-                                                                                        : Center(
+                                                                              child: Column(
+                                                                                children: [
+                                                                                  Row(
+                                                                                    mainAxisAlignment: .spaceBetween,
+                                                                                    children: [
+                                                                                      GlassCard(
+                                                                                        margin: .zero,
+                                                                                        padding: .symmetric(
+                                                                                          horizontal: 20,
+                                                                                          vertical: 5,
+                                                                                        ),
+                                                                                        green: productionCubit.workersSheet.isNotEmpty,
+                                                                                        orange: productionCubit.workersSheet.isEmpty,
+                                                                                        responsive: true,
+                                                                                        child: Text(
+                                                                                          "productionWorkers".tr(),
+                                                                                        ),
+                                                                                      ),
+                                                                                      Padding(
+                                                                                        padding: const EdgeInsets.symmetric(
+                                                                                          horizontal: 15,
+                                                                                          vertical: 5,
+                                                                                        ),
+                                                                                        child: InkWell(
+                                                                                          hoverColor: Colors.transparent,
+                                                                                          splashColor: Colors.transparent,
+                                                                                          highlightColor: Colors.transparent,
+                                                                                          onTap: () => _openAddWorkerDialog(
+                                                                                            context,
+                                                                                            productionCubit: productionCubit,
+                                                                                            workerCubit: cubit,
+                                                                                            roles: roles,
+                                                                                          ),
+                                                                                          child: Icon(
+                                                                                            Icons.add,
+                                                                                            size: 20,
+                                                                                            color: ThemingColors.primaryColor,
+                                                                                          ),
+                                                                                        ),
+                                                                                      ),
+                                                                                    ],
+                                                                                  ),
+                                                                                  productionCubit.workersSheet.isEmpty
+                                                                                      ? Expanded(
+                                                                                          child: Center(
                                                                                             child: InkWell(
                                                                                               hoverColor: Colors.transparent,
                                                                                               splashColor: Colors.transparent,
                                                                                               highlightColor: Colors.transparent,
-                                                                                              onTap: () {
-                                                                                                workersToAdd = getTheRestOfStaff(
-                                                                                                  addedStaff: productionCubit.workersSheet,
-                                                                                                  allStaff: cubit.staff!,
-                                                                                                );
-                                                                                                workerToAdd =
-                                                                                                    workersToAdd[workersToAdd.length >
-                                                                                                            3
-                                                                                                        ? 1
-                                                                                                        : 0];
-                                                                                                productionCubit.setAddingWorker(
-                                                                                                  true,
-                                                                                                );
-                                                                                              },
+                                                                                              onTap: () => _openAddWorkerDialog(
+                                                                                                context,
+                                                                                                productionCubit: productionCubit,
+                                                                                                workerCubit: cubit,
+                                                                                                roles: roles,
+                                                                                              ),
                                                                                               child: Row(
-                                                                                                mainAxisAlignment: .center,
+                                                                                                mainAxisAlignment: MainAxisAlignment.center,
                                                                                                 children: [
                                                                                                   Padding(
-                                                                                                    padding: .symmetric(
+                                                                                                    padding: const EdgeInsets.symmetric(
                                                                                                       horizontal: 10,
                                                                                                     ),
                                                                                                     child: Text(
                                                                                                       "+",
                                                                                                       style: TextStyle(
                                                                                                         fontSize: 20,
-                                                                                                        color: ThemingColors.primaryColor,
+                                                                                                        color: ThemingColors.primaryColor.withAlpha(
+                                                                                                          (0.4 *
+                                                                                                                  255)
+                                                                                                              .toInt(),
+                                                                                                        ),
                                                                                                       ),
                                                                                                     ),
                                                                                                   ),
                                                                                                   Text(
                                                                                                     "addWorkersData".tr(),
                                                                                                     style: TextStyle(
+                                                                                                      fontSize: 12,
                                                                                                       color: context.isDark
                                                                                                           ? ThemingColors.white.withAlpha(
                                                                                                               (0.3 *
@@ -1685,127 +1212,139 @@ class WorkerTabScreen extends StatelessWidget {
                                                                                                 ],
                                                                                               ),
                                                                                             ),
-                                                                                          )
-                                                                                  : ListView.separated(
-                                                                                      shrinkWrap: true,
-                                                                                      padding: .zero,
-                                                                                      itemBuilder:
-                                                                                          (
-                                                                                            _,
-                                                                                            index,
-                                                                                          ) {
-                                                                                            final ShiftModel worker = productionCubit.workersSheet[index];
-                                                                                            return Row(
-                                                                                              children: [
-                                                                                                Padding(
-                                                                                                  padding:
-                                                                                                      context.locale.languageCode ==
-                                                                                                          "ar"
-                                                                                                      ? .only(
-                                                                                                          left: 5,
-                                                                                                        )
-                                                                                                      : .only(
-                                                                                                          right: 5,
+                                                                                          ),
+                                                                                        )
+                                                                                      : Expanded(
+                                                                                          child: Container(
+                                                                                            padding: .only(
+                                                                                              top: 15,
+                                                                                              bottom: 10,
+                                                                                            ),
+                                                                                            child: ListView.separated(
+                                                                                              padding: .zero,
+                                                                                              itemBuilder:
+                                                                                                  (
+                                                                                                    _,
+                                                                                                    index,
+                                                                                                  ) {
+                                                                                                    final ShiftModel worker = productionCubit.workersSheet[index];
+                                                                                                    return Row(
+                                                                                                      children: [
+                                                                                                        Padding(
+                                                                                                          padding:
+                                                                                                              context.locale.languageCode ==
+                                                                                                                  "ar"
+                                                                                                              ? .only(
+                                                                                                                  left: 8,
+                                                                                                                  right: 4,
+                                                                                                                )
+                                                                                                              : .only(
+                                                                                                                  right: 8,
+                                                                                                                  left: 4,
+                                                                                                                ),
+                                                                                                          child: InkWell(
+                                                                                                            hoverColor: Colors.transparent,
+                                                                                                            splashColor: Colors.transparent,
+                                                                                                            highlightColor: Colors.transparent,
+                                                                                                            onTap: () {
+                                                                                                              productionCubit.removeWorkerFromWorkersSheet(
+                                                                                                                index,
+                                                                                                              );
+                                                                                                            },
+                                                                                                            child: Icon(
+                                                                                                              Icons.delete_forever_outlined,
+                                                                                                              size: 16,
+                                                                                                              color: Colors.redAccent,
+                                                                                                            ),
+                                                                                                          ),
                                                                                                         ),
-                                                                                                  child: InkWell(
-                                                                                                    hoverColor: Colors.transparent,
-                                                                                                    splashColor: Colors.transparent,
-                                                                                                    highlightColor: Colors.transparent,
-                                                                                                    onTap: () {
-                                                                                                      productionCubit.removeWorkerFromWorkersSheet(
-                                                                                                        index,
-                                                                                                      );
-                                                                                                    },
-                                                                                                    child: Icon(
-                                                                                                      Icons.delete_forever_outlined,
-                                                                                                      size: 16,
-                                                                                                      color: Colors.redAccent,
-                                                                                                    ),
-                                                                                                  ),
-                                                                                                ),
-                                                                                                Padding(
-                                                                                                  padding:
-                                                                                                      context.locale.languageCode ==
-                                                                                                          "ar"
-                                                                                                      ? .only(
-                                                                                                          left: 10,
-                                                                                                        )
-                                                                                                      : .only(
-                                                                                                          right: 10,
+                                                                                                        Padding(
+                                                                                                          padding:
+                                                                                                              context.locale.languageCode ==
+                                                                                                                  "ar"
+                                                                                                              ? .only(
+                                                                                                                  left: 10,
+                                                                                                                )
+                                                                                                              : .only(
+                                                                                                                  right: 10,
+                                                                                                                ),
+                                                                                                          child: CircleAvatar(
+                                                                                                            radius: 13,
+                                                                                                            backgroundColor: ThemingColors.primaryColor.withAlpha(
+                                                                                                              (0.3 *
+                                                                                                                      255)
+                                                                                                                  .toInt(),
+                                                                                                            ),
+                                                                                                          ),
                                                                                                         ),
-                                                                                                  child: CircleAvatar(
-                                                                                                    radius: 13,
-                                                                                                    backgroundColor: ThemingColors.primaryColor.withAlpha(
-                                                                                                      (0.3 *
-                                                                                                              255)
-                                                                                                          .toInt(),
-                                                                                                    ),
-                                                                                                  ),
-                                                                                                ),
-                                                                                                SizedBox(
-                                                                                                  width: 90,
-                                                                                                  child: Text(
-                                                                                                    worker.workerName,
-                                                                                                    maxLines: 1,
-                                                                                                    overflow: TextOverflow.ellipsis,
-                                                                                                    style: const TextStyle(
-                                                                                                      fontSize: 13,
-                                                                                                    ),
-                                                                                                  ),
-                                                                                                ),
-                                                                                                SizedBox(
-                                                                                                  width: 35,
-                                                                                                ),
-                                                                                                SizedBox(
-                                                                                                  width: 60,
-                                                                                                  child: Text(
-                                                                                                    worker.role[0],
-                                                                                                    maxLines: 1,
-                                                                                                    overflow: .ellipsis,
-                                                                                                    textAlign: .center,
-                                                                                                    style: TextStyle(
-                                                                                                      fontSize: 13,
-                                                                                                    ),
-                                                                                                  ),
-                                                                                                ),
-                                                                                                Spacer(),
-                                                                                                SizedBox(
-                                                                                                  width: 40,
-                                                                                                  child: Text(
-                                                                                                    worker.numberOfBatches[0].toString(),
-                                                                                                    style: TextStyle(
-                                                                                                      fontSize: 13,
-                                                                                                    ),
-                                                                                                    textAlign: .center,
-                                                                                                  ),
-                                                                                                ),
-                                                                                              ],
-                                                                                            );
-                                                                                          },
-                                                                                      separatorBuilder:
-                                                                                          (
-                                                                                            _,
-                                                                                            _,
-                                                                                          ) {
-                                                                                            return SizedBox(
-                                                                                              height: 10,
-                                                                                            );
-                                                                                          },
-                                                                                      itemCount: productionCubit.workersSheet.length,
-                                                                                    ),
+                                                                                                        SizedBox(
+                                                                                                          width: 90,
+                                                                                                          child: Text(
+                                                                                                            worker.workerName,
+                                                                                                            maxLines: 1,
+                                                                                                            overflow: TextOverflow.ellipsis,
+                                                                                                            style: const TextStyle(
+                                                                                                              fontSize: 13,
+                                                                                                            ),
+                                                                                                          ),
+                                                                                                        ),
+                                                                                                        SizedBox(
+                                                                                                          width: 35,
+                                                                                                        ),
+                                                                                                        SizedBox(
+                                                                                                          width: 60,
+                                                                                                          child: Text(
+                                                                                                            worker.role[0],
+                                                                                                            maxLines: 1,
+                                                                                                            overflow: .ellipsis,
+                                                                                                            textAlign: .center,
+                                                                                                            style: TextStyle(
+                                                                                                              fontSize: 13,
+                                                                                                            ),
+                                                                                                          ),
+                                                                                                        ),
+                                                                                                        Spacer(),
+                                                                                                        SizedBox(
+                                                                                                          width: 40,
+                                                                                                          child: Text(
+                                                                                                            worker.numberOfBatches[0].toString(),
+                                                                                                            style: TextStyle(
+                                                                                                              fontSize: 13,
+                                                                                                            ),
+                                                                                                            textAlign: .center,
+                                                                                                          ),
+                                                                                                        ),
+                                                                                                      ],
+                                                                                                    );
+                                                                                                  },
+                                                                                              separatorBuilder:
+                                                                                                  (
+                                                                                                    _,
+                                                                                                    _,
+                                                                                                  ) {
+                                                                                                    return SizedBox(
+                                                                                                      height: 15,
+                                                                                                    );
+                                                                                                  },
+                                                                                              itemCount: productionCubit.workersSheet.length,
+                                                                                            ),
+                                                                                          ),
+                                                                                        ),
+                                                                                ],
+                                                                              ),
                                                                             ),
                                                                           ],
                                                                         ),
+                                                                        SizedBox(
+                                                                          height:
+                                                                              15,
+                                                                        ),
+                                                                      ],
                                                                       Row(
                                                                         children: [
                                                                           Expanded(
                                                                             child: InkWell(
                                                                               onTap: () {
-                                                                                productionCubit.syncRecipeSacks(
-                                                                                  int.tryParse(
-                                                                                    numberOfBatchesController.text.toEnglishDigits(),
-                                                                                  ),
-                                                                                );
                                                                                 showDialog(
                                                                                   context: context,
                                                                                   barrierColor: Colors.transparent,
@@ -1823,7 +1362,7 @@ class WorkerTabScreen extends StatelessWidget {
                                                                               },
                                                                               child: GlassCard(
                                                                                 margin: .symmetric(
-                                                                                  horizontal: 6,
+                                                                                  horizontal: 15,
                                                                                 ),
                                                                                 padding: .symmetric(
                                                                                   vertical: 5,
@@ -1831,13 +1370,27 @@ class WorkerTabScreen extends StatelessWidget {
                                                                                 green: productionCubit.recipeChecked,
                                                                                 orange: !productionCubit.recipeChecked,
                                                                                 child: Center(
-                                                                                  child: Text(
-                                                                                    "Recipe",
-                                                                                    style: TextStyle(
-                                                                                      fontSize: 12,
-                                                                                      fontWeight: .bold,
-                                                                                      color: ThemingColors.primaryColor,
-                                                                                    ),
+                                                                                  child: Column(
+                                                                                    children: [
+                                                                                      SizedBox(
+                                                                                        height: 10,
+                                                                                      ),
+                                                                                      Icon(
+                                                                                        Icons.receipt,
+                                                                                        size: 20,
+                                                                                        color: ThemingColors.primaryColor,
+                                                                                      ),
+                                                                                      Text(
+                                                                                        "recipe".tr(),
+                                                                                        style: TextStyle(
+                                                                                          fontSize: 12,
+                                                                                          fontWeight: .bold,
+                                                                                        ),
+                                                                                      ),
+                                                                                      SizedBox(
+                                                                                        height: 10,
+                                                                                      ),
+                                                                                    ],
                                                                                   ),
                                                                                 ),
                                                                               ),
@@ -1862,7 +1415,6 @@ class WorkerTabScreen extends StatelessWidget {
                                                                                           splashColor: Colors.transparent,
                                                                                           highlightColor: Colors.transparent,
                                                                                           onTap: () {
-                                                                                            numberOfBatchesController.clear();
                                                                                             manufacturingWasteController.text = "0";
                                                                                             productionCubit.emptyWorkersSheet();
                                                                                             productionCubit.setAddingWorker(
@@ -1877,7 +1429,7 @@ class WorkerTabScreen extends StatelessWidget {
                                                                                           },
                                                                                           child: GlassCard(
                                                                                             margin: .symmetric(
-                                                                                              horizontal: 6,
+                                                                                              horizontal: 15,
                                                                                             ),
                                                                                             padding: .symmetric(
                                                                                               vertical: 2,
@@ -1896,7 +1448,6 @@ class WorkerTabScreen extends StatelessWidget {
                                                                                             splashColor: Colors.transparent,
                                                                                             highlightColor: Colors.transparent,
                                                                                             onTap: () {
-                                                                                              numberOfBatchesController.clear();
                                                                                               manufacturingWasteController.text = "0";
                                                                                               productionCubit.emptyWorkersSheet();
                                                                                               productionCubit.setAddingWorker(
@@ -1911,7 +1462,7 @@ class WorkerTabScreen extends StatelessWidget {
                                                                                             },
                                                                                             child: GlassCard(
                                                                                               margin: .symmetric(
-                                                                                                horizontal: 6,
+                                                                                                horizontal: 15,
                                                                                               ),
                                                                                               padding: .symmetric(
                                                                                                 vertical: 2,
@@ -1936,11 +1487,6 @@ class WorkerTabScreen extends StatelessWidget {
                                                                                           );
                                                                                           controller.loading();
                                                                                           await productionCubit.postProduction(
-                                                                                            batchCounter:
-                                                                                                int.tryParse(
-                                                                                                  numberOfBatchesController.text.toEnglishDigits(),
-                                                                                                ) ??
-                                                                                                0,
                                                                                             manufacturingWasteCounter:
                                                                                                 int.tryParse(
                                                                                                   manufacturingWasteController.text.toEnglishDigits(),
@@ -1948,27 +1494,27 @@ class WorkerTabScreen extends StatelessWidget {
                                                                                                 0,
                                                                                             treysPerSack:
                                                                                                 int.tryParse(
-                                                                                                  treysPerSackController.text.toEnglishDigits(),
+                                                                                                  numberOfTreys.text.toEnglishDigits(),
                                                                                                 ) ??
                                                                                                 0,
                                                                                             productPerTrey:
                                                                                                 int.tryParse(
-                                                                                                  productPerTreyController.text.toEnglishDigits(),
+                                                                                                  peicePerTreyController.text.toEnglishDigits(),
                                                                                                 ) ??
                                                                                                 0,
                                                                                             product: product,
                                                                                           );
-                                                                                          controller.success();
-                                                                                          await Future.delayed(
-                                                                                            Duration(
-                                                                                              seconds: 2,
-                                                                                            ),
-                                                                                          );
-                                                                                          controller.reset();
+                                                                                          if (productionCubit.state is ProductionFailure) {
+                                                                                            controller.reset();
+                                                                                          } else {
+                                                                                            controller.success();
+                                                                                            await Future.delayed(const Duration(seconds: 2));
+                                                                                            controller.reset();
+                                                                                          }
                                                                                         },
                                                                                         child: GlassCard(
                                                                                           margin: .symmetric(
-                                                                                            horizontal: 6,
+                                                                                            horizontal: 15,
                                                                                           ),
                                                                                           padding: .symmetric(
                                                                                             vertical: 2,

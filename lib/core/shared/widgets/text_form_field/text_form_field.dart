@@ -11,7 +11,8 @@ class CustomTextFormField extends StatelessWidget {
   final IconData? prefixIcon;
   final Widget? suffixIcon;
   final EdgeInsetsGeometry? contentPadding;
-  final bool english,
+  final bool bold,
+      english,
       labelInvisible,
       obscurity,
       centered,
@@ -52,6 +53,7 @@ class CustomTextFormField extends StatelessWidget {
     this.labelInvisible = false,
     this.validate = false,
     this.auth = false,
+    this.bold = false,
     this.emailValidation = false,
     this.passwordValidation = false,
     this.passwordMatch = false,
@@ -152,7 +154,7 @@ class CustomTextFormField extends StatelessWidget {
             : ThemingColors.black.withAlpha((0.6 * 255).toInt()),
         textCapitalization: capitalization,
         keyboardType: isPhone ? TextInputType.phone : keyBoardType,
-        style: TextStyle(fontSize: textFontSize),
+        style: TextStyle(fontSize: textFontSize, fontWeight: bold? .bold: null),
         decoration: InputDecoration(
           isDense: isDense,
           contentPadding: contentPadding,
@@ -174,8 +176,7 @@ class CustomTextFormField extends StatelessWidget {
               ? ThemingColors.black.withAlpha((0.6 * 255).toInt())
               : ThemingColors.white.withAlpha((0.6 * 255).toInt()),
           label: centeredLabel
-              ?
-          Center(
+              ? Center(
                   child: Text(
                     title,
                     style: TextStyle(
@@ -192,8 +193,7 @@ class CustomTextFormField extends StatelessWidget {
                     ),
                   ),
                 )
-              : null
-          ,
+              : null,
           labelText: centeredLabel ? null : title,
           labelStyle: centeredLabel
               ? null

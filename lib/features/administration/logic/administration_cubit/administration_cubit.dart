@@ -36,10 +36,111 @@ class AdministrationCubit extends Cubit<AdministrationState> {
   final Map<String, TextEditingController> _cardNumberControllers = {};
   final Set<String> _updatedIds = {};
   final Set<String> savingItemIds = {};
+  bool get hasUpdates => _updatedIds.isNotEmpty;
   int imageRevision = 0;
   bool get isSaving => savingItemIds.isNotEmpty;
   bool isItemUpdated(String id) => _updatedIds.contains(id);
   final ItemScrollController itemScrollController = ItemScrollController();
+  bool _inputDiffers(StorageItemModel base) {
+    if (nameControllerFor(base, english: true).text.trim() != base.nameEn.trim()) {
+      return true;
+    }
+    if (nameControllerFor(base, english: false).text.trim() != base.nameAr.trim()) {
+      return true;
+    }
+    final int? number = base.cardNumber;
+    final String card = number == null || number < 0 ? '' : number.toString();
+    if (cardNumberControllerFor(base).text.trim() != card) return true;
+    final String prefix = '${base.id}|';
+    for (final MapEntry<String, TextEditingController> entry
+    in _packingControllers.entries) {
+      if (!entry.key.startsWith(prefix)) continue;
+      final List<String> parts = entry.key.split('|');
+      final int index = int.parse(parts[1]);
+      final PackingField field = PackingField.values.byName(parts[2]);
+      final String expected = index < base.packings.length
+          ? _text(_packingValue(base.packings[index], field))
+          : '';
+      if (entry.value.text.trim() != expected) return true;
+    }
+    return false;
+  }
+
+  void _syncUpdated(String id) {
+    final int editableIndex = editableAllItems.indexWhere(
+          (item) => item.id == id,
+    );
+    final int originalIndex = allItems.indexWhere((item) => item.id == id);
+    if (editableIndex == -1 || originalIndex == -1) {
+      _updatedIds.remove(id);
+      return;
+    }
+    final StorageItemModel original = allItems[originalIndex];
+    final bool dirty =
+        jsonEncode(editableAllItems[editableIndex].toJson()) !=
+            jsonEncode(original.toJson()) ||
+            _inputDiffers(original);
+    if (dirty) {
+      _updatedIds.add(id);
+    } else {
+      _updatedIds.remove(id);
+    }
+  }
+
+  void editItem(String id, {bool? enabled}) {
+    final int index = editableAllItems.indexWhere((item) => item.id == id);
+    if (index == -1) return;
+    final StorageItemModel current = editableAllItems[index];
+    final String nameEn = nameControllerFor(current, english: true).text.trim();
+    final String nameAr = nameControllerFor(current, english: false).text.trim();
+    final StorageItemModel updated = current.copyWith(
+      nameEn: nameEn.isNotEmpty ? nameEn : current.nameEn,
+      nameAr: nameAr.isNotEmpty ? nameAr : current.nameAr,
+      cardNumber:
+      int.tryParse(cardNumberControllerFor(current).text) ??
+          current.cardNumber,
+      packings: _collectPackings(current),
+      enabled: enabled ?? current.enabled,
+    );
+    final bool modelChanged =
+        jsonEncode(updated.toJson()) != jsonEncode(current.toJson());
+    final bool wasDirty = _updatedIds.contains(id);
+    if (modelChanged) editableAllItems[index] = updated;
+    _syncUpdated(id);
+    if (modelChanged || wasDirty != _updatedIds.contains(id)) {
+      emit(AdministrationSuccess());
+    }
+  }
+
+  Future<bool> saveItem(String id) async {
+    if (savingItemIds.contains(id) || !_updatedIds.contains(id)) return false;
+    final int index = editableAllItems.indexWhere((item) => item.id == id);
+    if (index == -1) return false;
+    final StorageItemModel pending = editableAllItems[index];
+    final int originalIndex = allItems.indexWhere((item) => item.id == id);
+    if (originalIndex != -1 &&
+        jsonEncode(pending.toJson()) ==
+            jsonEncode(allItems[originalIndex].toJson())) {
+      _resetControllers(pending);
+      _syncUpdated(id);
+      emit(AdministrationSuccess());
+      return true;
+    }
+    savingItemIds.add(id);
+    emit(AdministrationSuccess());
+    final result = await _repo.updateItem(item: pending);
+    if (isClosed) return false;
+    savingItemIds.remove(id);
+    final bool success = result is SuccessResponse<bool>;
+    if (success) {
+      final int savedIndex = allItems.indexWhere((item) => item.id == id);
+      if (savedIndex != -1) allItems[savedIndex] = pending;
+      _resetControllers(pending);
+      _syncUpdated(id);
+    }
+    emit(AdministrationSuccess());
+    return success;
+  }
 
   Future<void> scrollToItem(String id) async {
     final int index = editableAllItems.indexWhere((item) => item.id == id);
@@ -62,21 +163,6 @@ class AdministrationCubit extends Cubit<AdministrationState> {
   }
 
 
-  void _syncUpdated(String id) {
-    final int editableIndex = editableAllItems.indexWhere(
-          (item) => item.id == id,
-    );
-    final int originalIndex = allItems.indexWhere((item) => item.id == id);
-    if (editableIndex == -1 ||
-        originalIndex == -1 ||
-        jsonEncode(editableAllItems[editableIndex].toJson()) ==
-            jsonEncode(allItems[originalIndex].toJson())) {
-      _updatedIds.remove(id);
-    } else {
-      _updatedIds.add(id);
-    }
-  }
-
   void _resetEditable() {
     final Map<String, StorageItemModel> pending = {};
     for (final String id in List.of(_updatedIds)) {
@@ -90,33 +176,6 @@ class AdministrationCubit extends Cubit<AdministrationState> {
     for (final String id in pending.keys) {
       _syncUpdated(id);
     }
-  }
-
-  void editItem(String id, {bool? enabled}) {
-    final int index = editableAllItems.indexWhere((item) => item.id == id);
-    if (index == -1) return;
-    final StorageItemModel current = editableAllItems[index];
-    final String nameEn = nameControllerFor(
-      current,
-      english: true,
-    ).text.trim();
-    final String nameAr = nameControllerFor(
-      current,
-      english: false,
-    ).text.trim();
-    final StorageItemModel updated = current.copyWith(
-      nameEn: nameEn.isNotEmpty ? nameEn : current.nameEn,
-      nameAr: nameAr.isNotEmpty ? nameAr : current.nameAr,
-      cardNumber:
-      int.tryParse(cardNumberControllerFor(current).text) ??
-          current.cardNumber,
-      packings: _collectPackings(current),
-      enabled: enabled ?? current.enabled,
-    );
-    if (jsonEncode(updated.toJson()) == jsonEncode(current.toJson())) return;
-    editableAllItems[index] = updated;
-    _syncUpdated(id);
-    emit(AdministrationSuccess());
   }
 
   List<PackingModel> _collectPackings(StorageItemModel item) {
@@ -208,26 +267,6 @@ class AdministrationCubit extends Cubit<AdministrationState> {
       if (_cancel(id)) changed = true;
     }
     if (changed) emit(AdministrationSuccess());
-  }
-
-  Future<bool> saveItem(String id) async {
-    if (savingItemIds.contains(id) || !_updatedIds.contains(id)) return false;
-    final int index = editableAllItems.indexWhere((item) => item.id == id);
-    if (index == -1) return false;
-    final StorageItemModel pending = editableAllItems[index];
-    savingItemIds.add(id);
-    emit(AdministrationSuccess());
-    final result = await _repo.updateItem(item: pending);
-    if (isClosed) return false;
-    savingItemIds.remove(id);
-    final bool success = result is SuccessResponse<bool>;
-    if (success) {
-      final int originalIndex = allItems.indexWhere((item) => item.id == id);
-      if (originalIndex != -1) allItems[originalIndex] = pending;
-      _syncUpdated(id);
-    }
-    emit(AdministrationSuccess());
-    return success;
   }
 
   Future<void> saveAll() async {

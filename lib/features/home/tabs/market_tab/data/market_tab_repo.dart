@@ -16,6 +16,48 @@ class MarketTabRepo {
   MarketTabRepo({SupabaseClient? supabase})
     : _supabase = supabase ?? Supabase.instance.client;
 
+  Future<ResponseResult<bool>> updateBranchNames(
+      Map<String, String> names,
+      ) async {
+    try {
+      for (final MapEntry<String, String> entry in names.entries) {
+        final List<Map<String, dynamic>> updated = await _supabase
+            .from(Tables.storages)
+            .update({StoragesTableColumns.branchName: entry.value})
+            .eq(StoragesTableColumns.branchId, entry.key)
+            .select();
+        if (updated.isEmpty) {
+          return FailureResponse("Update was not applied.");
+        }
+      }
+      return SuccessResponse(true);
+    } catch (error) {
+      return FailureResponse(error.toString());
+    }
+  }
+
+  Future<ResponseResult<bool>> updateBranchLocation({
+    required String branchId,
+    required double lat,
+    required double lng,
+  }) async {
+    try {
+      final List<Map<String, dynamic>> updated = await _supabase
+          .from(Tables.storages)
+          .update({
+        StoragesTableColumns.storageLat: lat,
+        StoragesTableColumns.storageLng: lng,
+      })
+          .eq(StoragesTableColumns.branchId, branchId)
+          .select();
+      if (updated.isEmpty) {
+        return FailureResponse("Update was not applied.");
+      }
+      return SuccessResponse(true);
+    } catch (error) {
+      return FailureResponse(error.toString());
+    }
+  }
   Future<ResponseResult<List<StorageItemModel>>> fetchAllItems() async {
     try {
       final List<Map<String, dynamic>> itemsResponse = await _supabase
@@ -37,6 +79,7 @@ class MarketTabRepo {
       final List<Map<String, dynamic>> storagesResponse = await _supabase
           .from(Tables.storages)
           .select()
+          .eq(StoragesTableColumns.verified, true)
           .not(StoragesTableColumns.ownerId, 'is', null);
 
       final List<StorageModel> storages = storagesResponse
@@ -107,6 +150,22 @@ class MarketTabRepo {
         }
       }
       return SuccessResponse(true);
+    } catch (error) {
+      return FailureResponse(error.toString());
+    }
+  }
+  Future<ResponseResult<bool>> createStorage(StorageModel storage) async {
+    try {
+      final String? id = _supabase.auth.currentUser?.id;
+      if (id == null) return FailureResponse("User is not authenticated.");
+
+      await _supabase
+          .from(Tables.storages)
+          .insert(storage.copyWith(ownerId: id).toJson());
+
+      return SuccessResponse(true);
+    } on PostgrestException catch (error) {
+      return FailureResponse(error.message);
     } catch (error) {
       return FailureResponse(error.toString());
     }

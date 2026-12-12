@@ -10,9 +10,12 @@ import 'package:loading_animation_widget/loading_animation_widget.dart';
 import '../../../../../core/shared/cubits/location_cubit/location_cubit.dart';
 import '../../../../../core/shared/widgets/cart/logic/cart_cubit/cart_cubit.dart';
 import '../../../../../core/shared/widgets/cart/ui/cart_screen.dart';
+import '../../../../../core/shared/widgets/market_filter_popup/market_filter_popup.dart';
 import '../../../../../core/shared/widgets/transparent_button/transparent_button.dart';
 import '../../../../../core/theming/theming_colors.dart';
 import '../../../../../core/utils/extensions/context_extensions.dart';
+
+final GlobalKey _filterButtonKey = GlobalKey();
 
 class MarketTabScreen extends StatelessWidget {
   const MarketTabScreen({super.key});
@@ -28,50 +31,28 @@ class MarketTabScreen extends StatelessWidget {
         appBar: AppBar(
           backgroundColor: Colors.transparent,
           leadingWidth: 100,
-          leading: Builder(
-            builder: (leadingContext) {
-              final TabController tabController = DefaultTabController.of(
-                leadingContext,
-              );
-              return AnimatedBuilder(
-                animation: tabController.animation!,
-                builder: (_, _) {
-                  if (tabController.animation!.value < 0.5) {
-                    return const SizedBox.shrink();
-                  }
-                  return BlocBuilder<MarketTabCubit, MarketTabState>(
-                    builder: (blocContext, _) {
-                      final MarketTabCubit cubit =
-                      blocContext.read<MarketTabCubit>();
-                      final bool editing = cubit.editMode;
-                      final bool changed = cubit.storageUpdated;
-                      return TransparentButton(
-                        onTap: cubit.isUpdatingStorage
-                            ? null
-                            : () => cubit.setEditMode(!cubit.editMode),
-                        buttonWidget: cubit.isUpdatingStorage
-                            ? LoadingAnimationWidget.staggeredDotsWave(
-                          color: ThemingColors.primaryColor,
-                          size: 20,
-                        )
-                            : Icon(
-                          editing
-                              ? (changed ? Icons.done : Icons.close)
-                              : Icons.edit,
-                          color: editing
-                              ? (changed
-                              ? Colors.green
-                              : Colors.redAccent)
-                              : ThemingColors.primaryColor,
-                          size: 25,
-                          fontWeight: editing ? FontWeight.bold : null,
-                        ),
-                      );
-                    },
+          leading: TransparentButton(
+            onTap: () {
+              final cartCubit = context.read<CartCubit>();
+              final locationCubit = context.read<LocationCubit>();
+              showDialog(
+                context: context,
+                barrierColor: context.isDark
+                    ? ThemingColors.black.withAlpha((0.5 * 255).toInt())
+                    : ThemingColors.white.withAlpha((0.3 * 255).toInt()),
+                builder: (dialogContext) {
+                  return MultiBlocProvider(
+                    providers: [
+                      BlocProvider.value(value: cartCubit),
+                      BlocProvider.value(value: locationCubit),
+                    ],
+                    child: const CartScreen(),
                   );
                 },
               );
             },
+            icon: Icons.shopping_cart_outlined,
+            size: 25,
           ),
           title: SizedBox(
             width: 170,
@@ -113,28 +94,61 @@ class MarketTabScreen extends StatelessWidget {
             ),
           ),
           actions: [
-            TransparentButton(
-              onTap: () {
-                final cartCubit = context.read<CartCubit>();
-                final locationCubit = context.read<LocationCubit>();
-                showDialog(
-                  context: context,
-                  barrierColor: context.isDark
-                      ? ThemingColors.black.withAlpha((0.5 * 255).toInt())
-                      : ThemingColors.white.withAlpha((0.3 * 255).toInt()),
-                  builder: (dialogContext) {
-                    return MultiBlocProvider(
-                      providers: [
-                        BlocProvider.value(value: cartCubit),
-                        BlocProvider.value(value: locationCubit),
-                      ],
-                      child: const CartScreen(),
+            Builder(
+              builder: (leadingContext) {
+                final TabController tabController = DefaultTabController.of(
+                  leadingContext,
+                );
+                return AnimatedBuilder(
+                  animation: tabController.animation!,
+                  builder: (_, _) {
+                    if (tabController.animation!.value < 0.5) {
+                      return TransparentButton(
+                        key: _filterButtonKey,
+                        onTap: () => MarketFilterPopup.show(
+                          leadingContext,
+                          _filterButtonKey,
+                        ),
+                        icon: Icons.filter_list,
+                        size: 25,
+                      );
+                    }
+                    return BlocBuilder<MarketTabCubit, MarketTabState>(
+                      builder: (blocContext, _) {
+                        final MarketTabCubit cubit =
+                        blocContext.read<MarketTabCubit>();
+                        final bool editing = cubit.editMode;
+                        final bool changed = cubit.storageUpdated;
+                        if (cubit.myStorages.isEmpty || cubit.myShopStorage?.verified != true) {
+                          return const SizedBox.shrink();
+                        }
+                        return TransparentButton(
+                          onTap: cubit.isUpdatingStorage
+                              ? null
+                              : () => cubit.setEditMode(!cubit.editMode),
+                          buttonWidget: cubit.isUpdatingStorage
+                              ? LoadingAnimationWidget.staggeredDotsWave(
+                            color: Colors.green,
+                            size: 20,
+                          )
+                              : Icon(
+                            editing
+                                ? (changed ? Icons.done : Icons.close)
+                                : Icons.edit,
+                            color: editing
+                                ? (changed
+                                ? Colors.green
+                                : Colors.redAccent)
+                                : ThemingColors.primaryColor,
+                            size: 25,
+                            fontWeight: editing ? FontWeight.bold : null,
+                          ),
+                        );
+                      },
                     );
                   },
                 );
               },
-              icon: Icons.shopping_cart_outlined,
-              size: 25,
             ),
           ],
         ),

@@ -37,6 +37,9 @@ class BranchesSettingsTile extends StatelessWidget {
         ? locationState.lng
         : null;
     final double screenHeight = MediaQuery.of(context).size.height;
+    final ValueNotifier<bool> isEditingLocation = ValueNotifier<bool>(
+      context.read<SettingsCubit>().isBranchesEditing,
+    );
     showDialog(
       context: context,
       barrierColor: Colors.transparent,
@@ -46,7 +49,7 @@ class BranchesSettingsTile extends StatelessWidget {
           elevation: 0,
           insetPadding: const EdgeInsets.symmetric(horizontal: 5),
           child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 5, sigmaY: 5),
+            filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
             child: Column(
               mainAxisAlignment: .center,
               children: [
@@ -58,42 +61,91 @@ class BranchesSettingsTile extends StatelessWidget {
                     color: ThemingColors.primaryColor,
                   ),
                 ),
-                Container(
-                  height: screenHeight * 0.6,
-                  width: double.infinity,
-                  margin: .symmetric(vertical: 30),
-                  clipBehavior: Clip.hardEdge,
-                  decoration: BoxDecoration(
-                    color: ThemingColors.primaryColor.withAlpha(
-                      (0.2 * 255).toInt(),
-                    ),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: LocationPickerMap.setter(
-                    initialLat: branch.bakeryLat,
-                    initialLng: branch.bakeryLng,
-                    deviceLat: liveLat,
-                    deviceLng: liveLng,
-                    resetLat: branch.bakeryLat,
-                    resetLng: branch.bakeryLng,
-                    resetMarkerIcon: Icons.location_on_outlined,
-                    alwaysShow: false,
-                    hideWhenRecenter: false,
-                    onSet: (lat, lng) {
-                      updateCubit.changeBranchLocation(
-                        branchId: branch.branchId,
-                        lat: lat,
-                        lng: lng,
-                      );
-                      Navigator.pop(dialogContext);
-                    },
-                  ),
-                ),
-                TransparentButton(
-                  isCircle: true,
-                  icon: Icons.done,
-                  onTap: () {
-                    Navigator.pop(dialogContext);
+                ValueListenableBuilder<bool>(
+                  valueListenable: isEditingLocation,
+                  builder: (_, editing, _) {
+                    return Column(
+                      mainAxisSize: .min,
+                      children: [
+                        Container(
+                          height: screenHeight * 0.6,
+                          width: double.infinity,
+                          margin: .symmetric(vertical: 30),
+                          clipBehavior: Clip.hardEdge,
+                          decoration: BoxDecoration(
+                            color: ThemingColors.primaryColor.withAlpha(
+                              (0.2 * 255).toInt(),
+                            ),
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: editing
+                              ? LocationPickerMap.setter(
+                                  key: ValueKey(editing),
+                                  initialLat: branch.bakeryLat,
+                                  initialLng: branch.bakeryLng,
+                                  deviceLat: liveLat,
+                                  deviceLng: liveLng,
+                                  resetLat: branch.bakeryLat,
+                                  resetLng: branch.bakeryLng,
+                                  resetMarkerIcon: Icons.location_on_outlined,
+                                  alwaysShow: false,
+                                  hideWhenRecenter: false,
+                                  onSet: (lat, lng) {
+                                    updateCubit.changeBranchLocation(
+                                      branchId: branch.branchId,
+                                      lat: lat,
+                                      lng: lng,
+                                    );
+                                    Navigator.pop(dialogContext);
+                                  },
+                                )
+                              : LocationPickerMap.viewer(
+                                  key: ValueKey(editing),
+                                  initialLat: branch.bakeryLat,
+                                  initialLng: branch.bakeryLng,
+                                  deviceLat: liveLat,
+                                  deviceLng: liveLng,
+                                  markers: [
+                                    MapMarkerData(
+                                      lat: branch.bakeryLat,
+                                      lng: branch.bakeryLng,
+                                      icon: Icons.location_on_outlined,
+                                    ),
+                                  ],
+                                ),
+                        ),
+                        Row(
+                          mainAxisSize: .min,
+                          mainAxisAlignment: .center,
+                          children: [
+                            TransparentButton(
+                              isCircle: true,
+                              icon: Icons.arrow_back,
+                              size: 25,
+                              buttonSize: 35,
+                              onTap: () {
+                                Navigator.pop(dialogContext);
+                              },
+                            ),
+                            SizedBox(width: 20),
+                            TransparentButton(
+                              isCircle: true,
+                              icon: editing
+                                  ? Icons.edit_off_outlined
+                                  : Icons.edit_outlined,
+                              size: 25,
+                              buttonSize: 35,
+                              color: editing
+                                  ? Colors.redAccent
+                                  : ThemingColors.primaryColor,
+                              onTap: () {
+                                isEditingLocation.value = !editing;
+                              },
+                            ),
+                          ],
+                        ),
+                      ],
+                    );
                   },
                 ),
               ],
@@ -110,6 +162,7 @@ class BranchesSettingsTile extends StatelessWidget {
     return BlocBuilder<SettingsCubit, SettingsState>(
       builder: (context, state) {
         final cubit = context.read<SettingsCubit>();
+        final bool isBusy = cubit.isDeletingBranch || cubit.isRenamingBranch;
         return Theme(
           data: Theme.of(context).copyWith(
             splashFactory: NoSplash.splashFactory,
@@ -154,16 +207,24 @@ class BranchesSettingsTile extends StatelessWidget {
                             boxShadow: [
                               BoxShadow(
                                 color: context.isDark
-                                    ? Colors.white.withAlpha((0.1 * 255).toInt())
-                                    : Colors.black.withAlpha((0.1 * 255).toInt()),
+                                    ? Colors.white.withAlpha(
+                                        (0.1 * 255).toInt(),
+                                      )
+                                    : Colors.black.withAlpha(
+                                        (0.1 * 255).toInt(),
+                                      ),
                                 blurRadius: 10,
                                 spreadRadius: -2,
                                 offset: Offset(5, -5),
                               ),
                               BoxShadow(
                                 color: context.isDark
-                                    ? Colors.black.withAlpha((0.4 * 255).toInt())
-                                    : Colors.white.withAlpha((0.4 * 255).toInt()),
+                                    ? Colors.black.withAlpha(
+                                        (0.4 * 255).toInt(),
+                                      )
+                                    : Colors.white.withAlpha(
+                                        (0.4 * 255).toInt(),
+                                      ),
                                 blurRadius: 20,
                                 spreadRadius: 2,
                                 offset: Offset(15, 8),
@@ -175,20 +236,27 @@ class BranchesSettingsTile extends StatelessWidget {
                             splashColor: Colors.transparent,
                             highlightColor: Colors.transparent,
                             onTap: () {
-                              if (cubit.isDeletingBranch) return;
-                              cubit.branchesEditingMode(!cubit.isBranchesEditing);
+                              if (isBusy) return;
+                              FocusManager.instance.primaryFocus?.unfocus();
+                              cubit.saveBranchesEdit();
                             },
-                            child: cubit.isDeletingBranch
+                            child: isBusy
                                 ? SizedBox(
                                     height: 18,
                                     width: 18,
                                     child:
                                         LoadingAnimationWidget.staggeredDotsWave(
-                                          size: 14,
+                                          size: 12,
                                           color: Colors.green,
                                         ),
                                   )
-                                : Icon(Icons.done, size: 18, color: Colors.green),
+                                : Icon(
+                                    Icons.done,
+                                    size: 18,
+                                    color: cubit.canSaveBranches
+                                        ? Colors.green
+                                        : Colors.grey,
+                                  ),
                           ),
                         )
                       : cubit.isBranchesExpanded
@@ -196,7 +264,9 @@ class BranchesSettingsTile extends StatelessWidget {
                           padding: .only(right: 10),
                           child: InkWell(
                             onTap: () {
-                              cubit.branchesEditingMode(!cubit.isBranchesEditing);
+                              cubit.branchesEditingMode(
+                                !cubit.isBranchesEditing,
+                              );
                             },
                             child: Icon(Icons.edit),
                           ),
@@ -245,7 +315,8 @@ class BranchesSettingsTile extends StatelessWidget {
                                           ? InkWell(
                                               hoverColor: Colors.transparent,
                                               splashColor: Colors.transparent,
-                                              highlightColor: Colors.transparent,
+                                              highlightColor:
+                                                  Colors.transparent,
                                               onTap: () {
                                                 if (branches.length <= 1) {
                                                   return;
@@ -277,12 +348,12 @@ class BranchesSettingsTile extends StatelessWidget {
                                                           bottom: 20,
                                                         ),
                                                         shape: RoundedRectangleBorder(
-                                                          borderRadius: .circular(
-                                                            20,
-                                                          ),
+                                                          borderRadius:
+                                                              .circular(20),
                                                           side: BorderSide(
                                                             width: 0.3,
-                                                            color: context.isDark
+                                                            color:
+                                                                context.isDark
                                                                 ? ThemingColors
                                                                       .white
                                                                       .withAlpha(
@@ -299,12 +370,14 @@ class BranchesSettingsTile extends StatelessWidget {
                                                         ),
                                                         backgroundColor:
                                                             context.isDark
-                                                            ? ThemingColors.black
+                                                            ? ThemingColors
+                                                                  .black
                                                                   .withAlpha(
                                                                     (0.4 * 255)
                                                                         .toInt(),
                                                                   )
-                                                            : ThemingColors.white
+                                                            : ThemingColors
+                                                                  .white
                                                                   .withAlpha(
                                                                     (0.4 * 255)
                                                                         .toInt(),
@@ -316,8 +389,8 @@ class BranchesSettingsTile extends StatelessWidget {
                                                           style: TextStyle(
                                                             fontWeight: .bold,
                                                             fontSize: 20,
-                                                            color:
-                                                                Colors.redAccent,
+                                                            color: Colors
+                                                                .redAccent,
                                                           ),
                                                         ),
                                                         content: Text(
@@ -335,8 +408,9 @@ class BranchesSettingsTile extends StatelessWidget {
                                                                 child: InkWell(
                                                                   hoverColor: Colors
                                                                       .transparent,
-                                                                  splashColor: Colors
-                                                                      .transparent,
+                                                                  splashColor:
+                                                                      Colors
+                                                                          .transparent,
                                                                   highlightColor:
                                                                       Colors
                                                                           .transparent,
@@ -345,7 +419,8 @@ class BranchesSettingsTile extends StatelessWidget {
                                                                         dialogContext,
                                                                       ),
                                                                   child: GlassCard(
-                                                                    margin: .zero,
+                                                                    margin:
+                                                                        .zero,
                                                                     padding:
                                                                         .symmetric(
                                                                           vertical:
@@ -361,7 +436,9 @@ class BranchesSettingsTile extends StatelessWidget {
                                                                   ),
                                                                 ),
                                                               ),
-                                                              SizedBox(width: 20),
+                                                              SizedBox(
+                                                                width: 20,
+                                                              ),
                                                               InkWell(
                                                                 hoverColor: Colors
                                                                     .transparent,
@@ -422,16 +499,42 @@ class BranchesSettingsTile extends StatelessWidget {
                                     ),
                                   ),
                                   SizedBox(width: 15),
-                                  Text(
-                                    branch.branchName,
-                                    maxLines: 1,
-                                    overflow: .ellipsis,
-                                    style: TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: .bold,
+                                  if (cubit.isBranchesEditing)
+                                    Expanded(
+                                      child: SizedBox(
+                                        height: 35,
+                                        child: CustomTextFormField(
+                                          branch.branchNumber == 1
+                                              ? "main".tr()
+                                              : "",
+                                          controller: cubit
+                                              .branchNameController(branch),
+                                          keyBoardType: TextInputType.text,
+                                          errorText:
+                                              cubit.isBranchNameDuplicate(
+                                                branch,
+                                              )
+                                              ? "branchExists".tr()
+                                              : null,
+                                          onChanged: (_) =>
+                                              cubit.branchNameEdited(),
+                                        ),
+                                      ),
+                                    )
+                                  else
+                                    Flexible(
+                                      child: Text(
+                                        branch.branchName,
+                                        maxLines: 1,
+                                        overflow: .ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 13,
+                                          fontWeight: .bold,
+                                        ),
+                                      ),
                                     ),
-                                  ),
-                                  if (branch.branchNumber == 1)
+                                  if (branch.branchNumber == 1 &&
+                                      !cubit.isBranchesEditing)
                                     Padding(
                                       padding: .symmetric(horizontal: 7),
                                       child: Text(
@@ -453,16 +556,16 @@ class BranchesSettingsTile extends StatelessWidget {
                               splashColor: Colors.transparent,
                               highlightColor: Colors.transparent,
                               onTap: () {
-                                if (cubit.isBranchesEditing) {
-                                  _showLocationDialog(context, branch);
-                                }
+                                _showLocationDialog(context, branch);
                               },
                               child: GlassCard(
                                 margin: .zero,
-                                padding: .symmetric(horizontal: 10, vertical: 3),
+                                padding: .symmetric(
+                                  horizontal: 10,
+                                  vertical: 3,
+                                ),
                                 otherRadius: 30,
-                                orange: cubit.isBranchesEditing,
-                                dark: !cubit.isBranchesEditing,
+                                dark: true,
                                 child: Row(
                                   mainAxisSize: .min,
                                   mainAxisAlignment: .center,
@@ -514,12 +617,12 @@ class BranchesSettingsTile extends StatelessWidget {
                             );
                             cubit.setbranchNameExists(false);
                             showDialog(
-                              barrierColor:Colors.transparent,
+                              barrierColor: Colors.transparent,
                               barrierDismissible: false,
                               context: context,
                               builder: (dialogContext) {
-                                final TextEditingController branchNameController =
-                                    TextEditingController();
+                                final TextEditingController
+                                branchNameController = TextEditingController();
                                 final double initialLat = cubit.newBranchLat;
                                 final double initialLng = cubit.newBranchLng;
                                 return BlocProvider.value(
@@ -582,8 +685,10 @@ class BranchesSettingsTile extends StatelessWidget {
                                                         keyBoardType:
                                                             TextInputType.text,
                                                         errorText:
-                                                            cubit.branchNameExists
-                                                            ? "branchExists".tr()
+                                                            cubit
+                                                                .branchNameExists
+                                                            ? "branchExists"
+                                                                  .tr()
                                                             : null,
                                                         onChanged: (text) {
                                                           final bool exists =
@@ -628,7 +733,9 @@ class BranchesSettingsTile extends StatelessWidget {
                                                             (0.2 * 255).toInt(),
                                                           ),
                                                       borderRadius:
-                                                          BorderRadius.circular(20),
+                                                          BorderRadius.circular(
+                                                            20,
+                                                          ),
                                                     ),
                                                     child: LocationPickerMap.setter(
                                                       initialLat: initialLat,
@@ -639,10 +746,11 @@ class BranchesSettingsTile extends StatelessWidget {
                                                       alwaysShowPin: true,
                                                       independentButtons: true,
                                                       onSet: (lat, lng) {
-                                                        cubit.setNewBranchLocation(
-                                                          lat: lat,
-                                                          lng: lng,
-                                                        );
+                                                        cubit
+                                                            .setNewBranchLocation(
+                                                              lat: lat,
+                                                              lng: lng,
+                                                            );
                                                       },
                                                     ),
                                                   ),
@@ -663,7 +771,8 @@ class BranchesSettingsTile extends StatelessWidget {
                                                       ),
                                                     ),
                                                     TextSpan(
-                                                      text: "newBranchNote".tr(),
+                                                      text: "newBranchNote"
+                                                          .tr(),
                                                       style: TextStyle(
                                                         fontSize: 13,
                                                       ),
@@ -715,12 +824,12 @@ class BranchesSettingsTile extends StatelessWidget {
                                                       )
                                                     : Expanded(
                                                         child: InkWell(
-                                                          hoverColor:
-                                                              Colors.transparent,
-                                                          splashColor:
-                                                              Colors.transparent,
-                                                          highlightColor:
-                                                              Colors.transparent,
+                                                          hoverColor: Colors
+                                                              .transparent,
+                                                          splashColor: Colors
+                                                              .transparent,
+                                                          highlightColor: Colors
+                                                              .transparent,
                                                           onTap: () {
                                                             if (cubit
                                                                 .isCreatingBranch) {
@@ -792,9 +901,10 @@ class BranchesSettingsTile extends StatelessWidget {
                                                               (item) =>
                                                                   item.branchNumber ==
                                                                   1,
-                                                              orElse: () => cubit
-                                                                  .bakeries
-                                                                  .first,
+                                                              orElse: () =>
+                                                                  cubit
+                                                                      .bakeries
+                                                                      .first,
                                                             );
                                                         final String
                                                         mainBranchId =
@@ -806,9 +916,10 @@ class BranchesSettingsTile extends StatelessWidget {
                                                               (item) =>
                                                                   item.branchId ==
                                                                   mainBranchId,
-                                                              orElse: () => cubit
-                                                                  .payrolls
-                                                                  .first,
+                                                              orElse: () =>
+                                                                  cubit
+                                                                      .payrolls
+                                                                      .first,
                                                             );
                                                         final List<ProductModel>
                                                         newBranchProducts = cubit
@@ -829,17 +940,16 @@ class BranchesSettingsTile extends StatelessWidget {
                                                               branchId: "",
                                                             );
                                                         final bool
-                                                        created = await cubit
-                                                            .createNewBranch(
-                                                              bakeryData:
-                                                                  newBranchBakeryModel,
-                                                              products:
-                                                                  newBranchProducts,
-                                                              payroll:
-                                                                  newBranchPayroll,
-                                                              storage:
-                                                                  newBranchStorage,
-                                                            );
+                                                        created = await cubit.createNewBranch(
+                                                          bakeryData:
+                                                              newBranchBakeryModel,
+                                                          products:
+                                                              newBranchProducts,
+                                                          payroll:
+                                                              newBranchPayroll,
+                                                          storage:
+                                                              newBranchStorage,
+                                                        );
                                                         if (created &&
                                                             dialogContext
                                                                 .mounted) {
@@ -856,7 +966,8 @@ class BranchesSettingsTile extends StatelessWidget {
                                                           vertical: 2,
                                                         ),
                                                         child:
-                                                            cubit.isCreatingBranch
+                                                            cubit
+                                                                .isCreatingBranch
                                                             ? SizedBox(
                                                                 height: 18,
                                                                 width: 18,
@@ -875,8 +986,8 @@ class BranchesSettingsTile extends StatelessWidget {
                                                             : Icon(
                                                                 Icons.done,
                                                                 size: 18,
-                                                                color:
-                                                                    Colors.green,
+                                                                color: Colors
+                                                                    .green,
                                                               ),
                                                       ),
                                                     ),

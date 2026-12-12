@@ -2,12 +2,12 @@ import 'package:bakemart/core/network/response_result.dart';
 import 'package:bakemart/core/shared/models/packing_model.dart';
 import 'package:bakemart/core/shared/models/storage_item_model.dart';
 import 'package:bakemart/core/utils/extensions/string_extension.dart';
-import 'package:collection/collection.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../../../../../core/shared/models/product_model.dart';
 import '../../../../../../../../core/shared/models/shift_model.dart';
+import '../../../../../../../../core/shared/models/storage_helper.dart';
 import '../../../../../../../../core/shared/models/storage_model.dart';
 import '../../data/worker_repo.dart';
 import '../worker_cubit/worker_cubit.dart';
@@ -26,25 +26,35 @@ class ProductionCubit extends Cubit<ProductionState> {
   bool formValidity = false;
   bool recipeChecked = false;
 
+  final ValueNotifier<int> recipeTick = ValueNotifier<int>(0);
   final Map<String, TextEditingController> _recipeControllers = {};
+  final Map<String, TextEditingController> _gramControllers = {};
   ProductModel? _recipeProduct;
   List<StorageItemModel> _recipeItems = [];
-  int _recipeSacks = 1;
+  List<StorageItemModel> _recipe = [];
+  Set<String> recipeBingoIds = {};
 
   String _recipeKey(String itemId, int index) => '$itemId|$index';
 
-  String _formatAmount(double value) {
-    final double rounded = double.parse(value.toStringAsFixed(3));
-    return rounded == rounded.truncateToDouble()
-        ? rounded.toInt().toString()
-        : rounded.toString();
+  void _notifyRecipeChanged() => recipeTick.value++;
+
+  TextEditingController _newRecipeController() {
+    final TextEditingController controller = TextEditingController();
+    controller.addListener(_notifyRecipeChanged);
+    return controller;
   }
 
   TextEditingController recipeControllerFor(String itemId, int index) =>
       _recipeControllers.putIfAbsent(
         _recipeKey(itemId, index),
-            () => TextEditingController(),
+        _newRecipeController,
       );
+
+  TextEditingController gramControllerFor(String itemId) =>
+      _gramControllers.putIfAbsent(itemId, _newRecipeController);
+
+  String recipeTextFor(String itemId, int index) =>
+      _recipeControllers[_recipeKey(itemId, index)]?.text.trim() ?? '';
 
   double? _enteredAmount(String itemId, int index) {
     final String text =
@@ -53,35 +63,48 @@ class ProductionCubit extends Cubit<ProductionState> {
     return value != null && value > 0 ? value : null;
   }
 
+  double gramsFor(String itemId) {
+    final String text = _gramControllers[itemId]?.text.trim() ?? '';
+    final double? value = double.tryParse(text.toEnglishDigits());
+    return value != null && value > 0 ? value : 0;
+  }
+
+  bool hasGramStock(StorageItemModel catalogItem) {
+    final StorageItemModel? stored = _workerCubit.storage.items
+        .where((i) => i.id == catalogItem.id)
+        .firstOrNull;
+    return StorageHelper.hasGramStock(stored);
+  }
+
+  void _clearGrams() {
+    for (final TextEditingController c in _gramControllers.values) {
+      c.clear();
+    }
+  }
+
   bool isItemFilled(StorageItemModel item) {
-    final int count = item.quantity?.length ?? 0;
+    if (gramsFor(item.id) > 0) return true;
+    final int count = item.packings.length;
     for (int i = 0; i < count; i++) {
       if (_enteredAmount(item.id, i) != null) return true;
     }
     return false;
   }
 
-  bool isAnyFilled(Iterable<StorageItemModel> items) =>
-      items.any(isItemFilled);
+  bool isAnyFilled(Iterable<StorageItemModel> items) => items.any(isItemFilled);
+
+  bool isInRecipePill(StorageItemModel item) =>
+      recipeBingoIds.contains(item.id) || isItemFilled(item);
 
   void _disposeRecipeControllers() {
     for (final controller in _recipeControllers.values) {
       controller.dispose();
     }
     _recipeControllers.clear();
-  }
-
-  void syncRecipeSacks(int? sacks) {
-    final int newSacks = sacks != null && sacks > 0 ? sacks : 1;
-    if (newSacks == _recipeSacks) return;
-    for (final controller in _recipeControllers.values) {
-      final double? value = double.tryParse(
-        controller.text.trim().toEnglishDigits(),
-      );
-      if (value == null) continue;
-      controller.text = _formatAmount(value / _recipeSacks * newSacks);
+    for (final controller in _gramControllers.values) {
+      controller.dispose();
     }
-    _recipeSacks = newSacks;
+    _gramControllers.clear();
   }
 
   void prepareRecipe({
@@ -89,23 +112,13 @@ class ProductionCubit extends Cubit<ProductionState> {
     required List<StorageItemModel> items,
   }) {
     _disposeRecipeControllers();
-    _recipeSacks = 1;
     _recipeProduct = product;
     _recipeItems = items;
-    final ProductModel? saved = _repo.fetchSavedRecipe(product);
+    _recipe = [];
+    recipeBingoIds = _repo.fetchRecipeItemIds(product).toSet();
     for (final item in items) {
-      final StorageItemModel? savedItem = saved?.productRecipe.firstWhereOrNull(
-            (e) => e.id == item.id,
-      );
-      final List<PackingModel> savedQuantities = savedItem?.quantity ?? [];
-      final int count = item.quantity?.length ?? 0;
-      for (int i = 0; i < count; i++) {
-        final double? value = i < savedQuantities.length
-            ? savedQuantities[i].quantity
-            : null;
-        _recipeControllers[_recipeKey(item.id, i)] = TextEditingController(
-          text: value == null ? '' : _formatAmount(value),
-        );
+      for (int i = 0; i < item.packings.length; i++) {
+        _recipeControllers[_recipeKey(item.id, i)] = _newRecipeController();
       }
     }
     emit(ProductionInitial());
@@ -113,33 +126,27 @@ class ProductionCubit extends Cubit<ProductionState> {
 
   Future<void> saveRecipe() async {
     recipeChecked = true;
-    emit(ProductionInitial());
     final ProductModel? product = _recipeProduct;
-    if (product == null) return;
     final List<StorageItemModel> recipe = [];
     for (final item in _recipeItems) {
-      final List<PackingModel> quantities = item.quantity ?? [];
-      final List<PackingModel> entered = [];
-      bool filled = false;
-      for (int i = 0; i < quantities.length; i++) {
+      final List<PackingModel> used = [];
+      for (int i = 0; i < item.packings.length; i++) {
         final double? value = _enteredAmount(item.id, i);
-        if (value != null) filled = true;
-        entered.add(
-          PackingModel(
-            biggerUnit: quantities[i].biggerUnit,
-            smallerUnit: quantities[i].smallerUnit,
-            smallPerBig: quantities[i].smallPerBig,
-            price: quantities[i].price,
-            weight: quantities[i].weight,
-            quantity: value == null
-                ? null
-                : double.parse((value / _recipeSacks).toStringAsFixed(6)),
-          ),
-        );
+        if (value == null) continue;
+        used.add(item.packings[i].copyWith(quantity: value));
       }
-      if (filled) recipe.add(item.copyWith(quantity: entered));
+      if (used.isNotEmpty) {
+        recipe.add(item.copyWith(quantity: used, packings: const []));
+      }
     }
-    final result = await _repo.saveRecipe(product: product, recipe: recipe);
+    _recipe = recipe;
+    recipeBingoIds = recipe.map((e) => e.id).toSet();
+    emit(ProductionInitial());
+    if (product == null) return;
+    final result = await _repo.saveRecipeItemIds(
+      product: product,
+      ids: recipeBingoIds.toList(),
+    );
     if (result is FailureResponse) {
       emit(
         ProductionFailure(
@@ -193,7 +200,6 @@ class ProductionCubit extends Cubit<ProductionState> {
   }
 
   Future<void> postProduction({
-    required int batchCounter,
     required int manufacturingWasteCounter,
     required int treysPerSack,
     required int productPerTrey,
@@ -201,20 +207,34 @@ class ProductionCubit extends Cubit<ProductionState> {
   }) async {
     emit(ProductionLoading());
     await _workerCubit.updateStorage(product.bakeryId, product.branchId);
-    final StorageModel latestStorage = _workerCubit.storage;
+    final Map<String, double> grams = {
+      for (final StorageItemModel item in _recipeItems)
+        if (gramsFor(item.id) > 0) item.id: gramsFor(item.id),
+    };
+    final StorageModel latestStorage = StorageHelper.deductGrams(
+      _workerCubit.storage,
+      grams,
+      _recipeItems,
+    );
     final salesUpdateResult = await _repo.produce(
-      batchCounter: batchCounter,
       manufacturingWasteCounter: manufacturingWasteCounter,
-      treysPerSack: treysPerSack,
+      treys: treysPerSack,
       productPerTrey: productPerTrey,
+      recipe: _recipe,
       product: product,
       currentStorage: latestStorage,
+      storageChanged: grams.isNotEmpty,
     );
     if (salesUpdateResult is FailureResponse) {
-      emit(ProductionFailure("Sales error: ${salesUpdateResult.toString()}"));
+      emit(
+        ProductionFailure(
+          "Sales error: ${(salesUpdateResult as FailureResponse).error}",
+        ),
+      );
       emit(ProductionInitial());
       return;
     }
+    _clearGrams();
     await _workerCubit.updateProducts(product.bakeryId, product.branchId);
     await _workerCubit.updateStorage(product.bakeryId, product.branchId);
     final payrollMethod = _workerCubit.payrollMethod;
@@ -239,7 +259,9 @@ class ProductionCubit extends Cubit<ProductionState> {
       );
       if (shiftsUpdateResult is FailureResponse) {
         emit(
-          ProductionFailure("Shifts error: ${shiftsUpdateResult.toString()}"),
+          ProductionFailure(
+            "Shifts error: ${(shiftsUpdateResult as FailureResponse).error}",
+          ),
         );
         emit(ProductionInitial());
         return;
@@ -272,6 +294,7 @@ class ProductionCubit extends Cubit<ProductionState> {
   @override
   Future<void> close() {
     _disposeRecipeControllers();
+    recipeTick.dispose();
     return super.close();
   }
 }

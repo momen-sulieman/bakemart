@@ -39,18 +39,28 @@ class ItemCard extends StatelessWidget {
 
     Widget updateBar() {
       final bool arabic = context.locale.languageCode == 'ar';
-      return Align(
-        alignment: arabic ? Alignment.centerLeft : Alignment.centerRight,
-        child: Padding(
-          padding: EdgeInsets.only(
-            left: arabic ? 35 : 0,
-            right: arabic ? 0 : 35,
-            top: 1,
-          ),
-          child: UpdateActionsPill(
-            saving: cubit.savingItemIds.contains(item.id),
-            onCancel: () => cubit.cancelItem(item.id),
-            onSave: () => cubit.saveItem(item.id),
+      final bool updated = cubit.isItemUpdated(item.id);
+      return SizedBox(
+        height: UpdateActionsPill.slotHeight,
+        child: Align(
+          alignment: arabic ? Alignment.centerLeft : Alignment.centerRight,
+          child: Padding(
+            padding: EdgeInsets.only(
+              left: arabic ? 35 : 0,
+              right: arabic ? 0 : 35,
+            ),
+            child: IgnorePointer(
+              ignoring: !updated,
+              child: AnimatedOpacity(
+                duration: const Duration(milliseconds: 200),
+                opacity: updated ? 1 : 0,
+                child: UpdateActionsPill(
+                  saving: cubit.savingItemIds.contains(item.id),
+                  onCancel: () => cubit.cancelItem(item.id),
+                  onSave: () => cubit.saveItem(item.id),
+                ),
+              ),
+            ),
           ),
         ),
       );
@@ -452,7 +462,7 @@ class ItemCard extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (cubit.isItemUpdated(item.id)) updateBar(),
+        updateBar(),
         Container(
           width: double.infinity,
           padding: const EdgeInsets.only(top: 10),
